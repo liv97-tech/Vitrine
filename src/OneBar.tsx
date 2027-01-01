@@ -300,6 +300,12 @@ export const topBarCss = `${oldCss}
 /* Always a circle inside the ring, which stays round in an entry that is wider than high. */
 .scs-one-load { position: absolute; left: 50%; top: 50%; translate: -50% -50%; height: 70%; width: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; object-position: center 18%; opacity: 0; transition: opacity .14s ease-out; } .scs-one-load.scs-ready { opacity: 1; }
 .scs-dock .scs-tab > .scs-loop { width: 100%; height: 100%; opacity: 1; } .scs-dock .scs-tab:has(.scs-loop) > svg:not(.scs-loop) { width: 1.9em; height: 1.9em; }
+/* Selected while something downloads: the ring itself is the selection. The usual wide pill around a round ring gave two outlines that don't match. */
+body .scs-dock .scs-tab.scs-tab:has(.scs-loop):is(.scs-focus, [data-open]) { background: none; box-shadow: none; }
+.scs-dock .scs-tab > .scs-loop, .scs-dock .scs-tab > .scs-one-load { transition: scale .14s ease-out, opacity .14s ease-out; }
+.scs-dock .scs-tab:is(.scs-focus, [data-open]) > :is(.scs-loop, .scs-one-load) { scale: 1.17; }
+.scs-dock .scs-tab:is(.scs-focus, [data-open]) > .scs-loop { filter: drop-shadow(0 0 .5em rgba(255,255,255,.45)) !important; }
+.scs-dock .scs-tab:is(.scs-focus, [data-open]) > .scs-loop circle { stroke: rgba(255,255,255,.38); fill: rgba(255,255,255,.16); } .scs-dock .scs-tab:is(.scs-focus, [data-open]) > .scs-loop .scs-loop-part { stroke: #fff; fill: none; }
 .scs-dock .scs-tab::after { bottom: -.35em; width: .5em; height: .5em; margin-left: -.25em; background: var(--scs-accent); } .scs-dock .scs-tab.scs-focus::after { opacity: 0; } .scs-dock:not(:has(.scs-focus)) .scs-here::after { opacity: 1; }
 body:has(.scs-drop) .scs-dock .scs-tab[data-open] { background: var(--scs-select); color: var(--scs-on-select); box-shadow: var(--scs-select-rim); } body:has(.scs-drop) .scs-dock .scs-tab[data-open] > svg { opacity: 1; } body:has(.scs-drop) .scs-dock .scs-here::after { opacity: 0; }
 /* Steam's own controller icon and your picture keep their colours, so they get a ring instead of a filled circle. */

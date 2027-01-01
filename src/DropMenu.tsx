@@ -105,10 +105,19 @@ function Drop({ rows: first, at, from, look = {}, closeModal }: { rows: Row[]; a
     else leave(r.run);
   };
   const [worded, setWorded] = useState(false);
+  // An entry of the bar can come or go while the menu is open, such as Steam's bell: the menu stays below its button.
+  const [x, setX] = useState(at.x);
+  useEffect(() => {
+    const dock = from.parentElement, win = from.ownerDocument.defaultView as any;
+    if (!look.centre || !dock || !win?.ResizeObserver) return;
+    const see = new win.ResizeObserver(() => { const b = from.getBoundingClientRect(); if (from.isConnected && b.width) setX(b.left + b.width / 2); });
+    see.observe(dock);
+    return () => see.disconnect();
+  }, []);
   const right = at.x > at.width / 2;
   const wide = look.wide ?? (look.head ? 34 : 24);
   const place = look.centre
-    ? { left: `clamp(2.4em, calc(${at.x}px - ${wide / 2}em), calc(100vw - ${wide + 2.4}em))`, right: 'auto', width: `${wide}em`, transformOrigin: '50% 0' }
+    ? { left: `clamp(2.4em, calc(${x}px - ${wide / 2}em), calc(100vw - ${wide + 2.4}em))`, right: 'auto', width: `${wide}em`, transformOrigin: '50% 0' }
     : { ...(right ? { right: '2.4em', left: 'auto' } : { left: '2.4em', right: 'auto' }), transformOrigin: right ? 'calc(100% - var(--to)) 0' : 'var(--to) 0' };
   return (
     <ModalRoot className="scs-modal" modalClassName="scs-modal" bHideCloseIcon closeModal={() => leave()}>
