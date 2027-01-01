@@ -1,3 +1,4 @@
+import { smallOf } from './tone';
 import { callable } from '@decky/api';
 import { useSyncExternalStore } from 'react';
 import { heroFor } from './hero';
@@ -59,10 +60,7 @@ async function coloursFor(appid: number): Promise<Of> {
   if (had) return had;
   const game = gameById(appid), hero = game && await heroFor(game);
   if (!hero) return { colours: [COLOURS[0][0]], main: COLOURS[0][0] };
-  const img = new Image();
-  if (/^https?:/.test(hero.url) && new URL(hero.url).origin !== window.location.origin) img.crossOrigin = 'anonymous';
-  img.src = hero.url;
-  await img.decode();
+  const img = await smallOf(hero.url, 64, 24);
   const c = document.createElement('canvas'); c.width = 64; c.height = 24;
   const g = c.getContext('2d', { willReadFrequently: true })!;
   g.drawImage(img, 0, 0, 64, 24);

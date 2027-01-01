@@ -23,7 +23,7 @@ export function watchGamePage(doc: Document): () => void {
   const marked = new Set<Element>();
   const put = (el: Element, name: string, value = '') => { marked.add(el); if (el.getAttribute(name) !== value) el.setAttribute(name, value); };
   const clear = () => { marked.forEach((el) => { ALL.forEach((a) => el.removeAttribute(a)); (el as HTMLElement).style.removeProperty('--scs-gameart'); }); marked.clear(); };
-  const on = () => /^\/library\/app\/\d+/.test(currentPath(doc)) && getSettings().liquid && getSettings().gamePage;
+  const on = () => /^\/library\/app\/\d+/.test(currentPath(doc)) && getSettings().gamePage;
 
   const look = () => {
     if (!on()) { if (marked.size) clear(); return; }
@@ -91,7 +91,6 @@ export function watchGamePage(doc: Document): () => void {
 }
 
 export function gamePageCss(): string {
-  if (!getSettings().liquid) return '';
   const at = (n: string) => `[${n}]:not(#scs):not(#scs):not(#scs)`;
   const press = (kind: string) => `[${PRESS}="${kind}"]:not(#scs):not(#scs):not(#scs)`;
   return `
@@ -106,12 +105,12 @@ ${at(FRAME)} { height: 100vh !important; -webkit-mask: linear-gradient(#000 90%,
 ${at(FRAME)} img${`[${HERO}]`}, ${at(FRAME)} > div, ${at(FRAME)} > div > img { height: 100% !important; object-fit: cover !important; }
 ${at(BAR)} { isolation: isolate; background: transparent !important; }
 ${at(BAR)}::before { content: "" !important; display: block !important; position: absolute !important; inset: 2px 1.6vw !important; width: auto !important; height: auto !important; margin: 0 !important; z-index: -1; pointer-events: none; opacity: 1 !important; transform: none !important; border: 0 !important;
-  border-radius: 22px !important; background: var(--scs-pill-sheen,) rgb(var(--scs-page, 28 28 28) / .3) !important; backdrop-filter: var(--scs-lens, blur(24px)) !important; box-shadow: var(--scs-pill-rim), 0 10px 34px rgba(0,0,0,.28) !important; }
+  border-radius: calc(22px * var(--scs-k, 1)) !important; background: var(--scs-pill-sheen,) rgb(var(--scs-page, 28 28 28) / .3) !important; backdrop-filter: var(--scs-lens, blur(24px)) !important; box-shadow: var(--scs-pill-rim), 0 10px 34px rgba(0,0,0,.28) !important; }
 /* Clear of the button hints; and what follows, Steam Cloud's line or the tabs, waits below the first view. */
 ${at(BAR)} { margin-top: -2vh !important; margin-bottom: 8vh !important; }
 ${at(STATE)}::before, ${at(STATE)}::after { background: transparent !important; }
-${press('main')}, ${press('side')} { border-radius: 16px !important; border-color: transparent !important; outline: none !important; }
-${press('side')}:not(.gpfocus) { background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important; color: #fff !important; }
+${press('main')}, ${press('side')} { border-radius: calc(16px * var(--scs-k, 1)) !important; border-color: transparent !important; outline: none !important; }
+${press('side')}:not(.gpfocus) { background: var(--scs-soft, rgba(255,255,255,.09)) !important; box-shadow: var(--scs-soft-rim, none) !important; color: #fff !important; }
 ${press('main')}:not(.gpfocus) { background: rgba(255,255,255,.16) !important; box-shadow: none !important; color: #fff !important; }
 ${press('main')}.gpfocus, ${press('side')}.gpfocus { background: rgba(255,255,255,.34) !important; box-shadow: var(--scs-select-rim) !important; color: #fff !important; animation: none !important; }
 ${press('main')} *, ${press('main')} svg, ${press('main')} svg *, ${press('side')} svg, ${press('side')} svg * { color: #fff !important; }

@@ -57,7 +57,7 @@ export const brightnessCss = (ring: string): string => {
   const px = (n: number) => `calc(var(--scs-u, 1) * ${n}px)`, id = ':not(#scs)'.repeat(7);
   return `
 .scs-quick.scs-q-mid${id} { margin: 0 calc(-1 * var(--scs-br, 0px)) 0 calc(-1 * var(--scs-bl, 0px)) !important; order: 0; }
-.scs-q-bright { position: relative; box-sizing: border-box; height: ${px(45)}; margin-bottom: ${px(8)}; border-radius: ${px(18)}; background: rgba(255,255,255,.12); cursor: pointer; touch-action: none; }
+.scs-q-bright { position: relative; box-sizing: border-box; height: ${px(45)}; margin-bottom: ${px(8)}; border-radius: calc(${px(18)} * var(--scs-k, 1)); background: rgba(255,255,255,.12); cursor: pointer; touch-action: none; }
 .scs-q-lit-part { position: absolute; inset: 0 auto 0 0; width: calc(${px(50)} + (100% - ${px(50)}) * var(--scs-lv, 1)); background: rgba(255,255,255,.92); border-radius: inherit; pointer-events: none; }
 .scs-q-bright svg { position: absolute; left: ${px(25)}; top: 50%; width: ${px(21)}; height: ${px(21)}; transform: translateY(-50%); color: #15171f; pointer-events: none; }
 .scs-q-bright span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: ${px(15)}; font-size: ${px(14)}; font-weight: 600; font-variant-numeric: tabular-nums; text-shadow: none; pointer-events: none;

@@ -14,7 +14,7 @@ export interface Curtain { game: Game; hero: string | null; logo: string | null;
 const HOME = '/library/home';
 const RUNNING = '/apprunning';
 const FADE_IN = 160;
-const FADE_OUT = 350;
+const FADE_OUT = 250;
 
 let now: Curtain | null = null;
 let count = 0;

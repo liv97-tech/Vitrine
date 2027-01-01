@@ -21,10 +21,10 @@ export const LOOK = `
     --scl-button: #F2F2F2;
     --scl-select: var(--scl-accent, #4CC2FF); /* what is selected, in every menu */
     --scl-on-accent: #111111;
-    --scl-r-s: 6px;
-    --scl-r-m: 8px;
-    --scl-r-l: 10px;
-    --scl-r-xl: 16px;
+    --scl-r-s: calc(6px * var(--scs-k, 1));
+    --scl-r-m: calc(8px * var(--scs-k, 1));
+    --scl-r-l: calc(10px * var(--scs-k, 1));
+    --scl-r-xl: calc(16px * var(--scs-k, 1));
     --scl-ring: 3px;
     --scl-ring-gap: 3px;
     --scl-fast: 150ms;
@@ -112,7 +112,7 @@ body:has(.RecentGamesContainer) .footer_BasicFooter_3T1iF {
 
 /* Focused top bar item: light pill */
 #header .header_HeaderItem_2HnVd {
-    border-radius: 999px;
+    border-radius: calc(999px * var(--scs-k, 1));
 }
 #header .header_HeaderItem_2HnVd.gpfocus,
 #header .header_HeaderItem_2HnVd.gpfocuswithin {
@@ -442,11 +442,11 @@ body:has(.RecentGamesContainer) #header::before {
 /* Unselected 2:3 covers show their top two-thirds as a square, dropped to the bottom line.
    Only paint changes, so Steam's own scrolling and spacing stay intact. */
 .gamepadhomerecentgames_RecentGamesInnerContainer_282X0 .appportrait_Portrait_1Pf6J {
-    clip-path: inset(-60px round 10px);
+    clip-path: inset(-60px round calc(10px * var(--scs-k, 1)));
     transition: transform var(--scl-fast) ease-out, clip-path var(--scl-fast) ease-out;
 }
 .gamepadhomerecentgames_RecentGamesInnerContainer_282X0 .appportrait_Portrait_1Pf6J:not(.gpfocus):not(:focus) {
-    clip-path: inset(0 0 33.333% 0 round 10px);
+    clip-path: inset(0 0 33.333% 0 round calc(10px * var(--scs-k, 1)));
     transform: translateY(33.333%) !important;
 }
 `;

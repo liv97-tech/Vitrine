@@ -240,7 +240,7 @@ ${m} ${c('contextMenuContents')} > div:not(${c('contextMenuItem')}):has(${c('con
 ${m} ${c('contextMenuContents')}::-webkit-scrollbar { display: none; }
 ${item} { width: auto !important; min-width: 0 !important; max-width: none !important; align-self: stretch !important; display: flex; align-items: center; min-height: 3em; height: auto !important; margin: 0 !important; padding: .3em 1em !important; box-sizing: border-box;
   font-size: 1.6em !important; line-height: 1.3 !important; font-weight: 400 !important; text-transform: none; white-space: normal;
-  color: #fff !important; background: transparent !important; border-radius: .5em !important; box-shadow: none !important; animation: none !important; }
+  color: #fff !important; background: transparent !important; border-radius: calc(.5em * var(--scs-k, 1)) !important; box-shadow: none !important; animation: none !important; }
 ${item}:is(.gpfocus, ${c('Focused')}, ${c('active')}, :hover) { background: rgba(255,255,255,.15) !important; color: #fff !important; }
 ${item}:is(.gpfocus, ${c('Focused')}) { background: var(--scs-select) !important; color: var(--scs-on-select) !important; text-shadow: none !important; box-shadow: var(--scs-select-rim) !important; }
 ${item} * { color: inherit !important; font-weight: inherit !important; }
@@ -258,7 +258,7 @@ ${box} ${c('contextMenuContents')} { scrollbar-width: none; scrollbar-gutter: au
 ${box} ${c('contextMenuContents')}::-webkit-scrollbar { display: none; }
 ${box} ${c('contextMenuContents')}::before, ${box} ${c('contextMenuContents')}::after { display: none !important; }
 ${box} ${c('contextMenuContents')} > div:not(${c('contextMenuItem')}):has(${c('contextMenuItem')}) { margin: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; }
-${other} { background: transparent !important; color: #fff !important; border: 0 !important; border-radius: 8px !important; box-shadow: none !important;
+${other} { background: transparent !important; color: #fff !important; border: 0 !important; border-radius: calc(8px * var(--scs-k, 1)) !important; box-shadow: none !important;
   text-shadow: none !important; animation: none !important; }
 ${other}::after { display: none !important; }
 ${other} * { color: inherit !important; text-shadow: none !important; }

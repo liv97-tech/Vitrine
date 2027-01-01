@@ -92,9 +92,9 @@ ${s.liquid ? `[${BACK}]:not(#scs):not(#scs) { background: ${ambient()} !importan
 ${on} { overflow: visible !important; outline: none !important; box-shadow: none !important; border-color: transparent !important; animation: none !important; z-index: 1 !important; background-color: transparent !important; }
 ${on}[${SHOT}="still"] { position: relative !important; }
 ${on} > div, ${on} img { outline: none !important; box-shadow: none !important; border-color: transparent !important; }
-[${PIC}]:not(#scs) { border-radius: 14px !important; background: transparent !important; }
-${on} img { border-radius: 14px !important; }
-${on}::after { content: "" !important; display: block !important; position: absolute !important; inset: -2px !important; width: auto !important; height: auto !important; margin: 0 !important; transform: none !important; opacity: 1 !important; border-radius: 16px !important; pointer-events: none; z-index: 2; background: none !important; ${glassy ? glassEdge : 'border: 2px solid var(--scs-ring, #fff);'} }
-${s.glow ? `${on}::before { content: "" !important; display: block !important; position: absolute !important; inset: -6px !important; width: auto !important; height: auto !important; margin: 0 !important; transform: none !important; border: 0 !important; border-radius: 20px; pointer-events: none; z-index: -1; background: var(--scs-shot) center / cover !important; opacity: .85 !important; filter: blur(18px) saturate(1.45) brightness(1.35) !important; }` : ''}
+[${PIC}]:not(#scs) { border-radius: calc(14px * var(--scs-k, 1)) !important; background: transparent !important; }
+${on} img { border-radius: calc(14px * var(--scs-k, 1)) !important; }
+${on}::after { content: "" !important; display: block !important; position: absolute !important; inset: -2px !important; width: auto !important; height: auto !important; margin: 0 !important; transform: none !important; opacity: 1 !important; border-radius: calc(16px * var(--scs-k, 1)) !important; pointer-events: none; z-index: 2; background: none !important; ${glassy ? glassEdge : 'border: 2px solid var(--scs-ring, #fff);'} }
+${s.glow ? `${on}::before { content: "" !important; display: block !important; position: absolute !important; inset: -6px !important; width: auto !important; height: auto !important; margin: 0 !important; transform: none !important; border: 0 !important; border-radius: calc(20px * var(--scs-k, 1)); pointer-events: none; z-index: -1; background: var(--scs-shot) center / cover !important; opacity: .85 !important; filter: blur(18px) saturate(1.45) brightness(1.35) !important; }` : ''}
 `;
 }

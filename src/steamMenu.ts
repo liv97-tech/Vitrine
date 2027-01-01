@@ -69,7 +69,7 @@ ${c('Menu')}, ${c('NavigationColumn')} { background: var(--scs-menu) !important;
   box-shadow: inset -1px 0 0 rgb(var(--scs-divider, 46 46 46)) !important; }
 ${c('NavigationColumn')}::before, ${c('FooterBoxShadow')} { display: none !important; }
 ${c('AppColumn')} { background: var(--scs-menu) !important; border-image: none !important; border-color: rgb(var(--scs-divider, 46 46 46)) !important; box-shadow: none !important; }
-${row} { margin-left: 12px !important; margin-right: 12px !important; border-radius: 8px !important; background: transparent !important;
+${row} { margin-left: 12px !important; margin-right: 12px !important; border-radius: calc(8px * var(--scs-k, 1)) !important; background: transparent !important;
   color: #C5C5C5 !important; font-weight: 600; text-transform: none !important; transform: none !important; animation: none !important;
   mix-blend-mode: normal !important; box-shadow: none !important; transition: background-color .15s; }
 ${row} ${inside} { color: inherit !important; text-transform: none !important; mix-blend-mode: normal !important; }
@@ -87,9 +87,9 @@ ${row}.gpfocus ${c('ActiveDot')}:not(#scs) { background: var(--scs-on-select) !i
 ${c('ActiveDot')} { background: var(--scs-accent) !important; box-shadow: none !important; }
 :is(${c('RunnningAppSeparator')}, ${c('NavigationMenuItemSeparator')}) { height: 1px !important; background: rgb(var(--scs-divider, 46 46 46)) !important; border: 0 !important; box-shadow: none !important; }
 ${c('SwitchAppsTitle')} { color: #A9A9A9 !important; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-${c('SelectableAppWindow')} { border-radius: 10px !important; overflow: hidden; }
+${c('SelectableAppWindow')} { border-radius: calc(10px * var(--scs-k, 1)) !important; overflow: hidden; }
 ${c('SelectableAppWindow')}.gpfocus { box-shadow: 0 0 0 2px var(--scs-ring, #fff) !important; }
-${c('AppColumn')} .DialogButton { border-radius: 8px !important; }
+${c('AppColumn')} .DialogButton { border-radius: calc(8px * var(--scs-k, 1)) !important; }
 ${c('AppColumn')} .DialogButton:not(.gpfocus) { background: rgba(255,255,255,.1) !important; color: #fff !important; }
 ${c('AppColumn')} .DialogButton.gpfocus { background: var(--scs-select) !important; color: var(--scs-on-select) !important; box-shadow: var(--scs-select-rim) !important; }
 `;

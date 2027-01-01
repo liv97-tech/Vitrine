@@ -54,6 +54,6 @@ export const menuCardCss = () => `
   translate: var(--scs-move) !important; scale: var(--scs-size) !important; opacity: var(--scs-fade, 1) !important; transition: opacity .14s ease-out !important; border-color: transparent !important; box-shadow: none !important; border-radius: 0 !important; }
 [data-scs-panel]:not(#scs):not(#scs):not(#scs) :is([data-scs-bar], [data-scs-flat]) { background: transparent !important; box-shadow: none !important; border-color: transparent !important; }
 [data-scs-behind]:not(#scs):not(#scs):not(#scs) { background: transparent !important; box-shadow: none !important; border-color: transparent !important; }
-[data-scs-panel="wide"] [data-scs-row]:not(#scs):not(#scs) { clip-path: inset(1px 10px round 10px) !important; }
+[data-scs-panel="wide"] [data-scs-row]:not(#scs):not(#scs) { clip-path: inset(1px 10px round calc(10px * var(--scs-k, 1))) !important; }
 [data-scs-panel="wide"] [data-scs-dot]:not(#scs):not(#scs) { translate: 13px 0; }
 `;

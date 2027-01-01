@@ -1,3 +1,4 @@
+import { CURVE, MOVE } from './motion';
 import { classesOf } from './classes';
 import { report } from './report';
 
@@ -17,8 +18,8 @@ export function volumeCss(): string {
 @property --scs-level { syntax: "<integer>"; inherits: true; initial-value: 0; }
 ${box} { position: fixed !important; inset: 50% auto auto 50% !important; translate: -50% -50%; width: 50vw !important; min-width: 0 !important; max-width: none !important;
   height: auto !important; min-height: ${px(104)} !important; margin: 0 !important; padding: 0 ${px(36)} !important; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;
-  border: 1px solid rgba(255,255,255,.1) !important; border-radius: ${px(36)} !important; background: var(--scs-sheen,) var(--scs-menu) !important; backdrop-filter: var(--scs-blur); box-shadow: var(--scs-rim), 0 10px 36px rgba(0,0,0,.45) !important;
-  color: #fff; opacity: 1; transform: none; transition: opacity .2s, transform .25s cubic-bezier(.2, 0, 0, 1); animation: scs-volume .2s ease-out; }
+  border: 1px solid rgba(255,255,255,.1) !important; border-radius: calc(${px(36)} * var(--scs-k, 1)) !important; background: var(--scs-sheen,) var(--scs-menu) !important; backdrop-filter: var(--scs-blur); box-shadow: var(--scs-rim), 0 10px 36px rgba(0,0,0,.45) !important;
+  color: #fff; opacity: 1; transform: none; transition: opacity .2s, transform ${MOVE} ${CURVE}; animation: scs-volume .2s ease-out; }
 ${box}${c('VolumePopinHidden')} { opacity: 0 !important; transform: translateY(12px) scale(.97) !important; pointer-events: none; }
 /* Buttons for the TV's own volume need more room than a bar. */
 ${box}:not(:has(${LEVEL})) { width: auto !important; max-width: 80vw !important; }
@@ -31,7 +32,7 @@ ${box}:has(${LEVEL}) div:has(svg, ${LEVEL}):not(${LEVEL}, ${LEVEL} *) { display:
 ${box}:has(${LEVEL}) div:not(:has(svg, ${LEVEL})):not(${LEVEL}, ${LEVEL} *):not(:empty) { position: absolute !important; left: 0 !important; right: 0 !important; bottom: ${px(11)} !important; width: auto !important; text-align: center !important; font-size: ${px(13)} !important; line-height: 1.2 !important; color: rgba(255,255,255,.7) !important; }
 ${box} :has(${LEVEL}) { width: 100% !important; max-width: none !important; flex: 1 1 auto !important; box-sizing: border-box !important; }
 ${box} svg { width: ${px(38)} !important; height: ${px(38)} !important; color: #fff; }
-${box} ${LEVEL} { --scs-level: calc(var(--normalized-slider-value) * 100); position: relative !important; flex: 1 1 auto; overflow: visible !important; height: ${px(18)} !important; min-height: 0 !important; margin: 0 ${px(78)} 0 ${px(14)} !important; padding: 0 !important; border-radius: 99px !important;
+${box} ${LEVEL} { --scs-level: calc(var(--normalized-slider-value) * 100); position: relative !important; flex: 1 1 auto; overflow: visible !important; height: ${px(18)} !important; min-height: 0 !important; margin: 0 ${px(78)} 0 ${px(14)} !important; padding: 0 !important; border-radius: min(99px, var(--scs-pill-r, 99px)) !important;
   background: linear-gradient(var(--scs-accent), var(--scs-accent)) 0 / calc(var(--normalized-slider-value) * 100%) 100% no-repeat, rgba(255,255,255,.18) !important; }
 ${box} ${LEVEL} > :not(svg, :has(svg)) { opacity: 0 !important; }
 ${box} ${LEVEL}::before { display: none !important; }

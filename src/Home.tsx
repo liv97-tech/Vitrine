@@ -1,4 +1,5 @@
 import { Focusable, NavEntryPositionPreferences } from '@decky/ui';
+import { lookAhead } from './quickPanes';
 import { Component, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { failed, isOff } from './guard';
 import { Icon } from './Icon';
@@ -54,7 +55,7 @@ function Backdrop({ game }: { game: Game }) {
   return (
     <div className="scs-backdrop">
       {layers.map((l) => (l.hero
-        ? <Picture key={l.key} className={`scs-hero${l.hero.soft ? ' scs-soft' : ''}`} sources={[l.hero.url]} onReady={() => covered(l.key)} />
+        ? <Picture key={l.key} className={`scs-hero${l.hero.soft ? ' scs-soft' : ''}`} sources={[l.hero.url]} onReady={() => { covered(l.key); lookAhead(); }} />
         : <div key={l.key} className="scs-hero scs-plain" onAnimationEnd={() => covered(l.key)} />))}
       <div className="scs-shade" />
     </div>

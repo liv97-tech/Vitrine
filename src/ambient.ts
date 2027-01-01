@@ -9,10 +9,10 @@ import { recentGames, runningIds, gameById } from './steam';
  */
 const AMBIENT = '--scs-amb';
 /** For a `background`: that light, or the plain colour until it is there. */
-export const ambient = (more = '') => `var(${AMBIENT}, linear-gradient(transparent, transparent)) center / cover ${more} rgb(var(--scs-page, 28 28 28))`;
+export const ambient = (more = '') => `var(--scs-tint, linear-gradient(transparent, transparent)) ${more}, var(${AMBIENT}, linear-gradient(transparent, transparent)) center / cover ${more} rgb(var(--scs-page, 28 28 28))`;
 
 /** The same light laid out over the whole screen, so that two pieces which meet (a page and the keyboard under it) show one picture. */
-export const screenLight = (from: 'top' | 'bottom') => `var(${AMBIENT}, linear-gradient(transparent, transparent)) 0 ${from === 'top' ? '0' : '100%'} / 100vw 100vh no-repeat rgb(var(--scs-page, 28 28 28))`;
+export const screenLight = (from: 'top' | 'bottom') => `var(--scs-tint, linear-gradient(transparent, transparent)), var(${AMBIENT}, linear-gradient(transparent, transparent)) 0 ${from === 'top' ? '0' : '100%'} / 100vw 100vh no-repeat rgb(var(--scs-page, 28 28 28))`;
 
 const W = 240, H = 135, OVER = 24;
 const made = new Map<string, string>();

@@ -229,7 +229,7 @@ export const menuCss = () => `
 [data-scs-bar]:not(#scs), [data-scs-flat~="own"]:not(#scs):not(#scs) { background: var(--scs-menu) !important; border-image: none !important; }
 [data-scs-flat~="own"] [data-scs-flat~="own"]:not(#scs):not(#scs), [data-scs-flat~="own"] [data-scs-bar]:not(#scs):not(#scs), [data-scs-bar]:not(#scs):not(#scs) [data-scs-flat~="own"] { background: transparent !important; }
 [data-scs-flat~="extra"]:not(#scs):not(#scs)::before, [data-scs-flat~="extra"]:not(#scs):not(#scs)::after { background: none !important; box-shadow: none !important; }
-[data-scs-row]:not(#scs):not(#scs) { background: transparent !important; color: #fff !important; border-radius: 8px !important; animation: none !important;
+[data-scs-row]:not(#scs):not(#scs) { background: transparent !important; color: #fff !important; border-radius: calc(8px * var(--scs-k, 1)) !important; animation: none !important;
   mix-blend-mode: normal !important; box-shadow: none !important; transform: none !important; }
 [data-scs-row]:not(#scs):not(#scs)::before, [data-scs-row]:not(#scs):not(#scs)::after { animation: none !important; }
 [data-scs-row]:not(#scs):not(#scs) :is(div, span, svg) { color: inherit !important; mix-blend-mode: normal !important; animation: none !important; }

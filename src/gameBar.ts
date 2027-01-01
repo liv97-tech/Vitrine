@@ -68,6 +68,8 @@ function build(g: Game, status: Status, doc: Document): Built {
     add('power', 'Power', svg('power'), undefined, { rows: rows.map((r) => ({ key: r.label, icon: svg(r.icon), label: r.label, risky: r.risky })) });
     rows.forEach((r) => act.set(`power/${r.label}`, r.run));
   }
+  add('quick', 'Quick Access', '', () => { const m = front()?.MenuStore; if (typeof m?.ToggleSideMenu === 'function') m.ToggleSideMenu(2); else Navigation.OpenQuickAccessMenu(); }, { corner: true });
+  stay.add('quick'); // or Quick Access would be closed along with the menu
   return { model: { time: status.time, entries, start: 'game', line, back: svg('back'), still: !animations, hints: pauseHints() }, act, stay };
 }
 

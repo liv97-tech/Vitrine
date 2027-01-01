@@ -182,7 +182,7 @@ export function watchFooter(doc: Document): () => void {
 export function footerCss(): string {
   const at = `[${FOOT}]:not(#scs):not(#scs):not(#scs)`;
   const u = (n: number) => `calc(100vh / 720 * ${n})`;
-  const pill = `content: "" !important; position: absolute !important; inset: auto !important; top: var(--scs-ft) !important; height: var(--scs-fh) !important; box-sizing: border-box; z-index: -1; border-radius: 99px !important; pointer-events: none;
+  const pill = `content: "" !important; position: absolute !important; inset: auto !important; top: var(--scs-ft) !important; height: var(--scs-fh) !important; box-sizing: border-box; z-index: -1; border-radius: min(99px, var(--scs-pill-r, 99px)) !important; pointer-events: none;
   background: var(--scs-sheen,) var(--scs-pill) !important; backdrop-filter: var(--scs-pill-blur) !important; box-shadow: var(--scs-pill-rim), 0 ${u(5)} ${u(18)} rgba(0,0,0,var(--scs-pill-shade)) !important;`;
   const logo = url(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='#fff'>${shapes.steam}</svg>`);
   const ring = (lines: string) => url(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10.4' stroke-width='1.5' stroke-opacity='.8'/><path stroke-width='1.9' d='${lines}'/></svg>`);
@@ -206,6 +206,6 @@ ${(Object.keys(LINES) as Drawn[]).map((k) => `${at} img[${KEY}="${k}"] { content
 ${at} img[${KEY}="${STEAM}"] { content: ${logo}; transform: none !important; }
 ${at} svg[${KEY}="${STEAM}"] { width: ${u(22)} !important; height: ${u(22)} !important; background: ${logo} center / contain no-repeat; } ${at} svg[${KEY}="${STEAM}"] > * { display: none; }
 ${at} [${KEY}="${KEYS}"], ${at} [${KEY}="${KEYS}"] * { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fff !important; }
-${at} [${KEY}="${KEYS}"] [${CAP}] { display: grid !important; place-items: center; box-sizing: border-box !important; height: ${u(21)} !important; min-width: ${u(21)} !important; padding: 0 ${u(6)} !important; border-radius: ${u(6)} !important; box-shadow: inset 0 0 0 ${u(1.35)} rgba(255,255,255,.8) !important; font-size: ${u(11.5)} !important; font-weight: 600 !important; line-height: 1 !important; }
+${at} [${KEY}="${KEYS}"] [${CAP}] { display: grid !important; place-items: center; box-sizing: border-box !important; height: ${u(21)} !important; min-width: ${u(21)} !important; padding: 0 ${u(6)} !important; border-radius: calc(${u(6)} * var(--scs-k, 1)) !important; box-shadow: inset 0 0 0 ${u(1.35)} rgba(255,255,255,.8) !important; font-size: ${u(11.5)} !important; font-weight: 600 !important; line-height: 1 !important; }
 ${at} { text-shadow: 0 1px 5px rgba(0,0,0,.7); } ${at} svg { filter: drop-shadow(0 1px 3px rgba(0,0,0,.45)); }`;
 }

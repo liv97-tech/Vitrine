@@ -159,6 +159,8 @@ export function watchSettingsPage(doc: Document): () => void {
     if (old && old !== row) old.removeAttribute(ADDRESS);
     row?.setAttribute(ADDRESS, '');
   };
+  let leaves = 0;
+  const bare = () => { [PAGE, REVEAL].forEach((a) => doc.documentElement.removeAttribute(a)); unmark(); };
   let known = { at: '', rows: false, until: 0 };
   const path = () => {
     const at = currentPath(doc), before = open;
@@ -176,10 +178,12 @@ export function watchSettingsPage(doc: Document): () => void {
     address();
     if (now === styled && open === before) return;
     styled = now;
-    doc.documentElement.toggleAttribute(PAGE, now);
-    if (!now) doc.documentElement.removeAttribute(REVEAL);
+    win.clearTimeout(leaves);
+    if (now) doc.documentElement.toggleAttribute(PAGE, true);
+    // The page that was left still fades away (pageFade.ts): without its look Steam's blue would show for a moment.
+    else leaves = later(win, 'settings', bare, 260);
     // From Settings straight to your profile: what was marked belongs to a page that is gone, and the profile has a light of its own.
-    if (!now || (before && !open)) unmark();
+    if (now && before && !open) unmark();
     if (now) look();
     if (open !== before && getSettings().glass) notify();
   };
@@ -188,7 +192,7 @@ export function watchSettingsPage(doc: Document): () => void {
   return () => {
     clearInterval(watch);
     observer.disconnect();
-    win.clearTimeout(timer);
+    win.clearTimeout(timer); win.clearTimeout(leaves);
     win.removeEventListener('resize', soon);
     open = styled = false; opened.delete(doc);
     doc.documentElement.removeAttribute(NOTOP);
@@ -213,7 +217,7 @@ ${on} [${TONE}="page"]:not(#scs) { background: ${page} !important; border-color:
 ${getSettings().liquid ? `${on} [${TONE}="page"] [${TONE}="page"]:not(#scs) { background: transparent !important; }` : ''}
 ${on} [${TONE}="none"]:not(#scs) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
 ${on} [${TONE}]:not(#scs)::before, ${on} [${TONE}]:not(#scs)::after { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
-${on} [${CARD}]:not(#scs) { background: rgb(var(--scs-raised, 40 40 40)) !important; border-radius: 10px !important; box-shadow: none; }
+${on} [${CARD}]:not(#scs) { background: rgb(var(--scs-raised, 40 40 40)) !important; border-radius: calc(10px * var(--scs-k, 1)) !important; box-shadow: none; }
 ${on} [${CARD}]:is(.gpfocus, .gpfocuswithin):not(#scs) { background: rgb(var(--scs-focused, 58 58 58)) !important; }
 ${on} [${CARD}].gpfocus:not(#scs) { box-shadow: inset 0 0 0 2px var(--scs-accent) !important; }
 ${on} [${LIST}="clear"]:not(#scs):not(#scs) { background: ${page} !important; border-color: transparent !important; box-shadow: none !important; }
@@ -222,32 +226,32 @@ ${on} [${LIST}="card"]:not(#scs):not(#scs) { background: rgb(var(--scs-raised, 4
 ${on} [${FLOAT}]:not(#scs):not(#scs):not(#scs):not(#scs) { background: transparent !important; box-shadow: none !important; isolation: isolate; transform-origin: 0 0 !important; translate: var(--scs-setmove) !important; scale: var(--scs-setsize) !important; clip-path: var(--scs-setclip) !important; }
 ${on} [${FLOAT}]:not(#scs):not(#scs):not(#scs):not(#scs)::before { content: "" !important; display: block !important; position: absolute !important; inset: 0 0 var(--scs-setfoot) 0 !important; width: auto !important; height: auto !important; margin: 0 !important; z-index: -1 !important; pointer-events: none !important; opacity: 1 !important; border: 0 !important; border-radius: var(--scs-corner) !important; background: ${getSettings().liquid ? 'var(--scs-soft)' : 'rgb(var(--scs-raised, 40 40 40))'} !important; box-shadow: ${getSettings().liquid ? 'var(--scs-soft-rim)' : 'none'} !important; }
 ${on} [${FLOAT}] > div:not(#scs) { background: transparent !important; scrollbar-width: none !important; }
-${on} [${ROW}]:not(#scs):not(#scs) { background: transparent !important; color: #fff !important; border-radius: 10px !important; clip-path: inset(1px 10px round 10px) !important; box-shadow: none !important; animation: none !important; }
+${on} [${ROW}]:not(#scs):not(#scs) { background: transparent !important; color: #fff !important; border-radius: calc(10px * var(--scs-k, 1)) !important; clip-path: inset(1px 10px round calc(10px * var(--scs-k, 1))) !important; box-shadow: none !important; animation: none !important; }
 ${on} [${ROW}]:not(#scs):not(#scs)::before, ${on} [${ROW}]:not(#scs):not(#scs)::after { background: transparent !important; box-shadow: none !important; animation: none !important; }
 ${on} [${ROW}]:not(#scs):not(#scs) :is(div, span, svg) { color: inherit !important; opacity: 1 !important; }
 ${on} [${ROW}="on"]:not(#scs):not(#scs) { background: rgba(255,255,255,.14) !important; }
 ${on} [${ROW}].gpfocus:not(#scs):not(#scs):not(#scs) { background: var(--scs-select) !important; color: var(--scs-on-select) !important; }
 ${getSettings().liquid ? `${on} [${ROW}].gpfocus:not(#scs):not(#scs):not(#scs) { position: relative; }
-${on} [${ROW}].gpfocus:not(#scs):not(#scs):not(#scs)::after { content: "" !important; display: block !important; position: absolute !important; inset: 1px 10px 1px 8px !important; width: auto !important; height: auto !important; margin: 0 !important; opacity: 1 !important; transform: none !important; pointer-events: none; border-radius: 10px !important; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.75) !important; }` : ''}
-${on} .DialogButton:not(#scs) { border-radius: 8px !important; }
+${on} [${ROW}].gpfocus:not(#scs):not(#scs):not(#scs)::after { content: "" !important; display: block !important; position: absolute !important; inset: 1px 10px 1px 8px !important; width: auto !important; height: auto !important; margin: 0 !important; opacity: 1 !important; transform: none !important; pointer-events: none; border-radius: calc(10px * var(--scs-k, 1)) !important; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.75) !important; }` : ''}
+${on} .DialogButton:not(#scs) { border-radius: calc(8px * var(--scs-k, 1)) !important; }
 ${on} .DialogButton:not(.gpfocus):not(#scs) { background: rgba(255,255,255,.12) !important; color: #fff !important; }
-${getSettings().liquid ? `${on} [${CARD}]:not(#scs):not(#scs) { background: transparent !important; box-shadow: none !important; border-radius: 16px !important; border-color: transparent !important; }
+${getSettings().liquid ? `${on} [${CARD}]:not(#scs):not(#scs) { background: transparent !important; box-shadow: none !important; border-radius: calc(16px * var(--scs-k, 1)) !important; border-color: transparent !important; }
 ${on} [${CARD}]:is(.gpfocus, .gpfocuswithin):not(#scs):not(#scs) { background: var(--scs-select) !important; box-shadow: var(--scs-select-rim) !important; }
 ${on} [${CARD}]:not(#scs)::before, ${on} [${CARD}]:not(#scs)::after { border-color: transparent !important; box-shadow: none !important; }
 ${on} [${LIST}="card"]:not(#scs):not(#scs):not(#scs) { background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important; }
 ${on} [${SEP}]:not(#scs) { visibility: hidden !important; }
-${on} :is(.DialogButton, button.DialogButton):not(#scs):not(#scs) { border-radius: 12px !important; border-color: transparent !important; }
+${on} :is(.DialogButton, button.DialogButton):not(#scs):not(#scs) { border-radius: calc(12px * var(--scs-k, 1)) !important; border-color: transparent !important; }
 ${on} .DialogButton:not(.gpfocus):not(#scs):not(#scs) { background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important; }
 /* What Steam kept from its desktop windows, such as on the page of notifications: a few choices side by side, and lists that open. */
-${on} [role="radiogroup"] > [role="radio"]:not(#scs):not(#scs), ${on} [role="combobox"]:not(#scs):not(#scs) { background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important; border-color: transparent !important; border-radius: 12px !important; color: #fff !important; text-shadow: none !important; overflow: hidden; }
+${on} [role="radiogroup"] > [role="radio"]:not(#scs):not(#scs), ${on} [role="combobox"]:not(#scs):not(#scs) { background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important; border-color: transparent !important; border-radius: calc(12px * var(--scs-k, 1)) !important; color: #fff !important; text-shadow: none !important; overflow: hidden; }
 ${on} [role="radiogroup"] > [role="radio"]:not(#scs):not(#scs)::before, ${on} [role="radiogroup"] > [role="radio"]:not(#scs):not(#scs)::after { background: none !important; box-shadow: none !important; }
 ${on} [role="radiogroup"] > [role="radio"][aria-checked="true"]:not(#scs):not(#scs) { background: rgba(255,255,255,.92) !important; color: #15171f !important; }
 ${on} :is([role="radiogroup"] > [role="radio"], [role="combobox"]):is(.gpfocus, .gpfocuswithin):not(#scs):not(#scs):not(#scs) { box-shadow: var(--scs-select-rim), 0 0 0 2px #fff !important; }
-${on} [role="listbox"]:not(#scs):not(#scs) { box-sizing: border-box; padding: 6px !important; background: var(--scs-sheen,) rgb(var(--scs-page, 28 28 28) / .86) !important; backdrop-filter: var(--scs-blur); border: 0 !important; border-radius: 18px !important; box-shadow: var(--scs-rim) !important; }
-${on} [role="listbox"] [role="option"]:not(#scs):not(#scs) { background: transparent !important; border-radius: 12px !important; color: #fff !important; }
+${on} [role="listbox"]:not(#scs):not(#scs) { box-sizing: border-box; padding: 6px !important; background: var(--scs-sheen,) rgb(var(--scs-page, 28 28 28) / .86) !important; backdrop-filter: var(--scs-blur); border: 0 !important; border-radius: calc(18px * var(--scs-k, 1)) !important; box-shadow: var(--scs-rim) !important; }
+${on} [role="listbox"] [role="option"]:not(#scs):not(#scs) { background: transparent !important; border-radius: calc(12px * var(--scs-k, 1)) !important; color: #fff !important; }
 ${on} [role="listbox"] [role="option"]:not(#scs):not(#scs) span { color: #fff !important; }
 ${on} [role="listbox"] [role="option"]:is([data-focused="true"], .gpfocus):not(#scs):not(#scs) { background: var(--scs-select) !important; box-shadow: var(--scs-select-rim) !important; }
-${on} [role="listbox"] [role="checkbox"]:not(#scs):not(#scs), ${on} [role="listbox"] [role="checkbox"]:not(#scs):not(#scs) > div { background: transparent !important; border: 0 !important; border-radius: 6px !important; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.6) !important; }
+${on} [role="listbox"] [role="checkbox"]:not(#scs):not(#scs), ${on} [role="listbox"] [role="checkbox"]:not(#scs):not(#scs) > div { background: transparent !important; border: 0 !important; border-radius: calc(6px * var(--scs-k, 1)) !important; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.6) !important; }
 ${on} [role="listbox"] [role="checkbox"][aria-checked="true"]:not(#scs):not(#scs) { background: #fff !important; } ${on} [role="listbox"] [role="checkbox"][aria-checked="true"]:not(#scs):not(#scs) * { color: #15171f !important; }` : ''}
 `;
 }

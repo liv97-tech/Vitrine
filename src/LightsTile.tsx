@@ -72,12 +72,12 @@ export const lightsCss = (ring: string): string => {
   return `
 .scs-lights { display: flex; flex-direction: column; gap: ${px(6)}; }
 .scs-lights b { display: block; font-size: ${px(14)}; line-height: 1.35; font-weight: 600; } .scs-lights b + span { display: block; font-size: ${px(12)}; line-height: 1.35; opacity: .8; }
-.scs-l-tile { position: relative; display: flex; align-items: center; gap: ${px(12)}; min-height: ${px(58)}; box-sizing: border-box; padding: ${px(8)} ${px(14)}; border-radius: ${px(18)}; background: rgba(255,255,255,.12); cursor: pointer; isolation: isolate; }
+.scs-l-tile { position: relative; display: flex; align-items: center; gap: ${px(12)}; min-height: ${px(58)}; box-sizing: border-box; padding: ${px(8)} ${px(14)}; border-radius: calc(${px(18)} * var(--scs-k, 1)); background: rgba(255,255,255,.12); cursor: pointer; isolation: isolate; }
 .scs-l-tile::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(rgba(10,8,18,.26), rgba(10,8,18,.26)), var(--scs-glow); opacity: 0; transition: opacity .25s; } .scs-l-on::before { opacity: 1; }
 .scs-l-tile > svg { flex: none; width: ${px(22)}; height: ${px(22)}; } .scs-l-tile > div { flex: 1; min-width: 0; text-shadow: 0 1px 3px rgba(0,0,0,.55); }
 .scs-l-tile > i { display: grid; place-items: center; width: ${px(28)}; height: ${px(28)}; font-size: ${px(20)}; opacity: .85; transition: transform .15s; } .scs-l-tile > .scs-l-up { transform: rotate(180deg); }
 .scs-l-tile.scs-focus, .scs-l-dot.scs-focus { box-shadow: ${ring}; } .scs-q-bright.scs-l-level { margin: ${px(3)} 0; }
-.scs-l-row { display: flex; align-items: center; gap: ${px(12)}; padding: ${px(7)} ${px(14)}; border-radius: ${px(14)}; cursor: pointer; } .scs-l-row.scs-focus { background: rgba(255,255,255,.18); box-shadow: inset 0 0 0 ${px(2)} rgba(255,255,255,.85); }
+.scs-l-row { display: flex; align-items: center; gap: ${px(12)}; padding: ${px(7)} ${px(14)}; border-radius: calc(${px(14)} * var(--scs-k, 1)); cursor: pointer; } .scs-l-row.scs-focus { background: rgba(255,255,255,.18); box-shadow: inset 0 0 0 ${px(2)} rgba(255,255,255,.85); }
 .scs-l-row > i { flex: none; box-sizing: border-box; width: ${px(18)}; height: ${px(18)}; border-radius: 50%; border: ${px(2)} solid rgba(255,255,255,.55); } .scs-l-now > i { border: ${px(5.5)} solid #fff; }
 .scs-l-colours { display: flex; justify-content: space-between; padding: ${px(7)} ${px(14)} ${px(9)} ${px(44)}; }
 .scs-l-dot { width: ${px(21)}; height: ${px(21)}; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); } .scs-l-this { outline: ${px(2)} solid #fff; outline-offset: ${px(2)}; }`;

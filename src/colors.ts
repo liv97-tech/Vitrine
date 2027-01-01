@@ -13,9 +13,9 @@ export interface Choice { data: string; label: string; swatch: string }
 const DEFAULT_ACCENT = '#4CC2FF';
 export const BACKGROUNDS: Choice[] = [
   { data: 'charcoal', label: 'Charcoal', swatch: '#1C1C1C' }, { data: 'black', label: 'Black (OLED)', swatch: '#000000' },
-  { data: 'slate', label: 'Slate', swatch: '#1A1E24' }, { data: 'midnight', label: 'Midnight', swatch: '#171A28' },
-  { data: 'plum', label: 'Plum', swatch: '#221A24' }, { data: 'forest', label: 'Forest', swatch: '#18211B' },
-  { data: 'cocoa', label: 'Cocoa', swatch: '#241D19' },
+  { data: 'slate', label: 'Slate', swatch: '#152232' }, { data: 'midnight', label: 'Midnight', swatch: '#14183E' },
+  { data: 'plum', label: 'Plum', swatch: '#32133A' }, { data: 'forest', label: 'Forest', swatch: '#0E2C1B' },
+  { data: 'cocoa', label: 'Cocoa', swatch: '#38200E' },
 ];
 
 export const isHex = (s: unknown): s is string => typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s);
@@ -26,7 +26,7 @@ const PAGE = 28; // how bright Scarlett's page is
 // bg, page, sunken, raised, focused, divider, border
 const NAMES = ['bg', 'page', 'sunken', 'raised', 'focused', 'divider', 'border'];
 const STEPS = [10, 28, 19, 40, 58, 46, 74];
-const TINT_STEPS = [10, 28, 19, 40, 58, 60, 94]; // outlines need more on a tint to be seen
+const TINT_STEPS = [16, 28, 19, 40, 58, 60, 94]; // outlines need more on a tint to be seen, and the darkest one some light to have a colour at all
 const BLACK_STEPS = [0, 0, 0, 20, 42, 38, 64];
 
 function surfaces(choice: string): Rgb[] {
@@ -35,26 +35,33 @@ function surfaces(choice: string): Rgb[] {
   const preset = BACKGROUNDS.find((b) => b.data === choice && b.data !== 'charcoal');
   let base: Rgb | undefined = preset && parse(preset.swatch);
   if (!base && isHex(choice)) {
-    // A colour of your own is brought to the page's brightness and half its strength, so white text stays readable.
+    // A colour of your own is brought to the page's brightness and most of its strength, so white text stays readable.
     const c = parse(choice);
     const l = luma(c);
-    base = l < 1 ? [PAGE, PAGE, PAGE] : (c.map((v) => (Math.min(120, (v * PAGE) / l) + PAGE) / 2) as Rgb);
+    base = l < 1 ? [PAGE, PAGE, PAGE] : (c.map((v) => Math.min(120, (v * PAGE) / l) * 0.8 + PAGE * 0.2) as Rgb);
   }
   if (!base) return grey(STEPS);
   return TINT_STEPS.map((s) => base!.map((v) => Math.min(255, Math.round((v * s) / PAGE))) as Rgb);
 }
 
+/**
+ * How round everything else is, next to the windows, which take the setting as it is. From 24 on, the shapes are as they were drawn: tiles,
+ * covers and buttons by --scs-k, and what has round ends, such as the bar, by --scs-pill-r. Below that all of them follow, down to square.
+ */
+export const roundness = (corner: unknown) => Math.max(0, Math.min(1, (Number(corner) || 0) / 24));
+const roundVars = (corner: unknown) => { const k = roundness(corner); return [`--scs-k: ${Math.round(k * 1000) / 1000}`, `--scs-pill-r: ${k < 1 ? `calc(min(100vw / 1280, 100vh / 720) * ${Math.round(k * 280) / 10})` : '99px'}`]; };
+
 /** The edge of the glass on the selected game: one fine line, brighter at the top and the bottom, as on the menus. */
-export const glassEdge = `border: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), inset 0 1px 0 rgba(255,255,255,.4);`;
+export const glassEdge = `border: 0; box-shadow: var(--scs-tile-edge, inset 0 0 0 1px rgba(255,255,255,.16), inset 0 1px 0 rgba(255,255,255,.4));`;
 const glassRing = `
 .scs-ring:not(#scs) { border-color: transparent; }
-.scs-ring:not(#scs)::before { content: ""; position: absolute; inset: calc(.5em - 3px); border-radius: 1.4em; ${glassEdge} }
-.scs-cover:not(#scs)::after { inset: 0; border-radius: 1.3em; ${glassEdge} }`;
+.scs-ring:not(#scs)::before { content: ""; position: absolute; inset: calc(.5em - 3px); border-radius: calc(1.4em * var(--scs-k, 1)); ${glassEdge} }
+.scs-cover:not(#scs)::after { inset: 0; border-radius: calc(1.3em * var(--scs-k, 1)); ${glassEdge} }`;
 
 /** The selected game lights up what is around it: its own picture, blurred and brightened, behind all the tiles. */
 const gameGlow = `
 .scs-glow .scs-sel .scs-halo.scs-ready:not(#scs) { inset: -.5em; width: calc(100% + 1em); height: calc(100% + 1em); opacity: .9; filter: blur(1.7em) saturate(1.45) brightness(1.4); }
-.scs-cover .scs-cover-glow.scs-ready:not(#scs) { inset: -.35em; width: calc(100% + .7em); height: calc(100% + .7em); opacity: .9; border-radius: 1.3em; filter: blur(.95em) saturate(1.4) brightness(1.3); }
+.scs-cover .scs-cover-glow.scs-ready:not(#scs) { inset: -.35em; width: calc(100% + .7em); height: calc(100% + .7em); opacity: .9; border-radius: calc(1.3em * var(--scs-k, 1)); filter: blur(.95em) saturate(1.4) brightness(1.3); }
 .scs-side.scs-now:not(.scs-focus):not(#scs) { background: var(--scs-soft, rgba(255,255,255,.1)); box-shadow: var(--scs-soft-rim, none); }
 .scs-side.scs-now:not(#scs)::before { display: none; }
 .scs-lib-search:not(#scs) { background: var(--scs-soft, rgba(255,255,255,.1)); box-shadow: var(--scs-soft-rim, none); }
@@ -78,7 +85,7 @@ export function colorCss(): string {
   const all = surfaces(s.background);
   // Text on the accent colour: dark unless the colour itself is.
   const on = luma(parse(accent)) > 115 ? '#111111' : '#FFFFFF';
-  const own = [`--scs-accent: ${accent}`, `--scs-on-accent: ${on}`, `--scs-corner: ${Math.max(0, Math.min(60, Number(s.corner) || 0))}px`, `--scs-ring: ${glassy ? 'rgba(255,255,255,.7)' : ring}`, ...all.map((c, i) => `--scs-${NAMES[i]}: ${c.join(' ')}`)];
+  const own = [`--scs-accent: ${accent}`, `--scs-on-accent: ${on}`, `--scs-corner: ${Math.max(0, Math.min(60, Number(s.corner) || 0))}px`, ...roundVars(s.corner), `--scs-ring: ${glassy ? 'rgba(255,255,255,.7)' : ring}`, ...all.map((c, i) => `--scs-${NAMES[i]}: ${c.join(' ')}`)];
   // See-through menus. Without liquid glass Settings is one flat colour, and there they are solid.
   const flat = !s.liquid && settingsOpen();
   const glass = flat ? 0 : Math.max(0, Math.min(80, Number(s.glass) || 0));
@@ -99,7 +106,9 @@ export function colorCss(): string {
     '--scs-spot: radial-gradient(circle closest-side, rgba(255,255,255,.22) 96%, transparent)',
   ] : [`--scs-select: ${accent}`, `--scs-on-select: ${on}`, '--scs-select-rim: none', `--scs-spot: radial-gradient(circle closest-side, ${accent} 77%, transparent 79%)`]));
   // Things you can press or that lie on a page: glass as well, only quieter than what is selected.
-  own.push(...(s.liquid ? ['--scs-soft: linear-gradient(rgba(255,255,255,.09), rgba(255,255,255,.09))', '--scs-soft-rim: 0 0 #0000'] : []));
+  own.push(...(s.liquid ? ['--scs-soft: linear-gradient(rgba(255,255,255,.09), rgba(255,255,255,.09))', '--scs-soft-rim: 0 0 #0000'] : ['--scs-tile-edge: inset 0 0 0 1px rgba(255,255,255,.12)']));
+  // The light of a game's picture covers the page, so a colour you chose lies over it. Charcoal is that light alone.
+  if (s.background !== 'charcoal') own.push(`--scs-tint: linear-gradient(rgb(${all[1].join(' ')} / .72), rgb(${all[1].join(' ')} / .72))`);
   own.push(`--scs-edge: ${s.liquid ? 'transparent' : 'rgba(255,255,255,.13)'}`); // glass has its one lit edge already
   own.push(`--scs-bar: ${1 - Math.max(0, Math.min(100, Number(s.barHome) || 0)) / 100}`);
   // One accent for all of Steam, so this one stands in for the theme's own picker. The others only if they were changed.

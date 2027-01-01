@@ -1,3 +1,4 @@
+import { CURVE, FADE } from './motion';
 import { Focusable, ModalRoot, Navigation, NavEntryPositionPreferences, showModal } from '@decky/ui';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
@@ -164,7 +165,7 @@ export function openDrop(button: HTMLElement, rows: Row[], look?: DropLook) {
 
 export const dropCss = `
 .scs-panel.scs-drop { bottom: auto; margin: 0; width: 28em; padding: 1.2em; max-height: calc(100vh - 10em);
-  animation: scs-drop .18s cubic-bezier(.2, .9, .3, 1); }
+  animation: scs-drop ${FADE} ${CURVE}; }
 @keyframes scs-drop { from { opacity: 0; transform: translateY(-3em) scale(.12, .04); border-radius: 4em; } 45% { opacity: 1; } }
 .scs-panel.scs-drop.scs-leaving { animation: none; opacity: 0; transform: translateY(-3em) scale(.12, .04); transition: transform ${LEAVE_MS}ms cubic-bezier(.3, 0, .8, .6), opacity ${LEAVE_MS}ms ease-out; }
 .scs-drop-game { position: relative; height: 15.8em; margin: -1.2em -1.2em 1em; border-radius: var(--scs-corner, 1.6em) var(--scs-corner, 1.6em) 0 0; overflow: hidden; background: rgba(255,255,255,.08); }
@@ -173,7 +174,7 @@ export const dropCss = `
 .scs-drop-game:not(.scs-worded) > div, .scs-drop-game:not(.scs-worded)::after { display: none; }
 .scs-drop-game div { position: absolute; z-index: 1; left: 1.8em; right: 1.8em; bottom: 1.2em; } .scs-drop-game b { display: block; font-size: 2em; line-height: 1.25; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .scs-drop-game span { font-size: 1.3em; opacity: .85; }
 .scs-drop-load { display: flex; align-items: center; gap: 1.6em; padding: .4em .4em 1.4em; } .scs-drop-load > div:last-child { flex: 1; min-width: 0; padding-right: .8em; }
-.scs-drop-load-art { flex: none; width: 6.4em; height: 9.6em; border-radius: 1.2em; overflow: hidden; background: rgba(255,255,255,.1); } .scs-drop-load-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scs-drop-load-art { flex: none; width: 6.4em; height: 9.6em; border-radius: calc(1.2em * var(--scs-k, 1)); overflow: hidden; background: rgba(255,255,255,.1); } .scs-drop-load-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .scs-drop-load b { display: block; font-size: 1.7em; line-height: 1.3; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .scs-drop-load span { display: block; margin: .3em 0 .9em; font-size: 1.35em; opacity: .75; font-variant-numeric: tabular-nums; }
 .scs-drop-load i { display: block; height: .7em; border-radius: 1em; background: rgba(255,255,255,.2); overflow: hidden; } .scs-drop-load i > i { height: 100%; background: #fff; transition: width .4s linear; }
 .scs-drop .scs-prow { animation: scs-row-in .14s ease-out backwards; min-height: 4.6em; }

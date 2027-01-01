@@ -92,10 +92,10 @@ function Options() {
       <Group icon="palette" title="Look" scene="menu">
         <Toggle of="look" label="Same look everywhere" hint="Steam's own pages and menus in the same colours and shapes. This was the separate theme." />
         <Toggle of="font" label="Inter typeface" hint="In all of Steam, also on the desktop. Off is Steam's own." scene="home" />
-        <Row of="background" label="Background" hint="The colour behind pages and menus." scene="library"><ColorRow label="Background" value={s.background} choices={BACKGROUNDS} onChange={(background) => setSettings({ background })} /></Row>
-        <Percent of="glass" label="See-through menus" hint="How much shows through every menu. More is clearer, less is easier to read." max={80} />
-        <Row of="corner" label="Round corners" hint="How round windows, menus and cards are."><SliderField label="Round corners" value={s.corner} min={0} max={40} step={1} valueSuffix=" px" showValue onChange={(corner: number) => setSettings({ corner })} /></Row>
-        <Toggle of="liquid" label="Bright edges" hint="A rim of light around the glass. Off is a quieter glass." />
+        <Row of="background" label="Background" hint="Tints Home below the picture, the library, Settings and menus. Charcoal is only the light of your game." scene="library"><ColorRow label="Background" value={s.background} choices={BACKGROUNDS} onChange={(background) => setSettings({ background })} /></Row>
+        <Percent of="glass" label="See-through menus" hint="How much shows through menus and windows. The bar has its own, and Quick Access on Home follows the bar." max={80} />
+        <Row of="corner" label="Round corners" hint="Windows, menus, tiles, buttons and the bar. 0 is square, 24 is how it was drawn. Above that only windows get rounder."><SliderField label="Round corners" value={s.corner} min={0} max={40} step={1} valueSuffix=" px" showValue onChange={(corner: number) => setSettings({ corner })} /></Row>
+        <Toggle of="liquid" label="Bright edges" hint="A rim of light around the glass. Off is plainer: no rim, and flat pages in Settings and search." />
         <Toggle of="animations" label="Animations" hint="Fades and slides between games, pages and menus." scene="hub" />
       </Group>
 
@@ -107,7 +107,7 @@ function Options() {
           <Choose of="tileSize" label="Size" hint="How large the tiles are." options={plain(TILE_SIZES as unknown as number[], '%')} />
           <Choose of="games" label="Number of games" hint="How many of your last games are in the row." options={plain([5, 10, 15, 20, 30])} />
           <Toggle of="glow" label="Glow" hint="The selected game shines in its own colours." />
-          {s.glow && <Toggle of="pulse" label="Glow breathes" hint="It slowly gets brighter and softer." />}
+          {s.glow && (s.animations || guide) && <Toggle of="pulse" label="Glow breathes" hint="It slowly gets brighter and softer." />}
           <Toggle of="moments" label="Large tile for the open game" hint="Shows where you stopped, with Resume and Close." />
           {s.moments && <Toggle of="goMiddle" label="Its buttons in the middle" hint="Off puts Resume and Close at the bottom of the tile." />}
           <Heading>Buttons</Heading>
@@ -115,7 +115,7 @@ function Options() {
           <Choose of="tileOpens" label="A on a game" hint="What the A button does." options={[{ data: 'play', label: 'Plays it' }, { data: 'page', label: 'Opens its page' }]} />
           <Heading>Artwork</Heading>
           <Toggle of="logos" label="Game logos" hint="Off writes the name instead." />
-          <Toggle of="heroZoom" label="Slow zoom" hint="The large picture moves gently. It rests while a game runs." />
+          {(s.animations || guide) && <Toggle of="heroZoom" label="Slow zoom" hint="The large picture moves gently. It rests while a game runs." />}
           <Toggle of="minimal" label="Only logo and games" hint="Off adds Jump back in, and when you last played." />
         </>}
       </Group>
@@ -126,7 +126,7 @@ function Options() {
           <Toggle of="oneBar" label="Everything in one bar" hint="Off is the older bar, with round buttons at the sides." />
           {s.oneBar ? <>
             <Choose of="barHide" label="Hides after" hint="On Home the bar slides away when you don't use it." options={[5, 10, 20, 0].map((data) => ({ data, label: data ? `${data} seconds` : 'Never' }))} />
-            <Percent of="barClear" label="See-through bar" hint="The bar, the button hints and the Quick Access sign." />
+            <Percent of="barClear" label="See-through bar" hint="The bar, the button hints, the clock, and Quick Access on Home." />
           </> : <>
             <Toggle of="powerButton" label="Power button" hint="At the left of the bar." />
             <Toggle of="settingsButton" label="Settings button" hint="At the left of the bar." />
@@ -153,9 +153,10 @@ function Options() {
           <Toggle of="quickSmart" label="Opens the page that fits" hint="Something new: Notifications. In a game: Performance. Otherwise: Settings." />
           <Toggle of="quickAdaptive" label="Only as tall as needed" hint="Off always reaches down to the bottom." />
         </>}
+        {(s.floatQuick || guide) && <>
         <Heading>What is in it</Heading>
         <Toggle of="quickTiles" label="Switches as tiles" hint="Off shows Steam's list." />
-        {(s.quickTiles || guide) && <Toggle of="quickClean" label="Only sliders and tiles" hint="Leaves out the list of controllers and the screen scaling. Both are in Steam's Settings as well." />}
+        {(s.quickTiles || guide) && <Toggle of="quickClean" label="Only sliders and tiles" hint="Leaves out the Bluetooth devices, the controllers and the screen scaling. All of them are in Steam's Settings as well." />}
         <Toggle of="quickBright" label="Brightness" hint="A slider under the volume." />
         <Toggle of="quickGames" label="Recent games" hint="Your last three, on top." />
         <Toggle of="quickDownload" label="Running download" hint="How far it is." />
@@ -171,6 +172,7 @@ function Options() {
         <Heading>Over a game</Heading>
         <Toggle of="quickFrost" label="Frosted" hint="Blurs the game behind the panel, as it was when you opened it." />
         {!s.quickFrost && <Percent of="liveGlass" label="See-through" hint="Less is easier to read on bright scenes." max={60} />}
+        </>}
       </Group>
 
       <Group icon="gamepad" title="While playing" scene="pause">
@@ -203,7 +205,7 @@ function Options() {
         </>}
         <Toggle of="welcome" label="Welcome back" hint="After the PC has slept, until you press a button." scene="welcome" />
         {s.welcome && <Row><ButtonItem layout="below" onClick={() => { Navigation.CloseSideMenus(); showWelcome(); }}>Show Welcome back</ButtonItem></Row>}
-        <Toggle of="homeRise" label="Home fades in" hint="After Steam's startup video." scene="welcome" />
+        {(s.animations || guide) && <Toggle of="homeRise" label="Home fades in" hint="After Steam's startup video." scene="welcome" />}
       </Group>
 
       <Group icon="sound" title="Sound" scene="sound">

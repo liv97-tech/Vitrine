@@ -60,7 +60,7 @@ export function watchSelection(doc: Document): () => void {
 }
 
 export const selectionCss = () => `
-[${AROUND}].gpfocuswithin:not(.gpfocus):not(#scs):not(#scs) { color: #fff !important; background: rgb(var(--scs-raised, 40 40 40)) !important; border-radius: 10px; animation: none !important; }
+[${AROUND}].gpfocuswithin:not(.gpfocus):not(#scs):not(#scs) { color: #fff !important; background: rgb(var(--scs-raised, 40 40 40)) !important; border-radius: calc(10px * var(--scs-k, 1)); animation: none !important; }
 [${AROUND}].gpfocuswithin:not(.gpfocus):not(#scs):not(#scs) svg { color: #fff !important; }
 [${SELECTED}].gpfocus:not(#scs):not(#scs) { background: var(--scs-select) !important; color: var(--scs-on-select) !important; animation: none !important;
   mix-blend-mode: normal !important; box-shadow: var(--scs-select-rim) !important; ${getSettings().animations ? 'transition: background-color .12s;' : ''} }

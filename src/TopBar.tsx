@@ -390,7 +390,7 @@ body:has(#header .gpfocus) .scs-topbar { visibility: hidden; }
 .scs-tb-round svg { width: 2.2em; height: 2.2em; }
 .scs-tb-round:hover { background: rgba(255,255,255,.24); }
 .scs-tb-round.scs-focus { background: var(--scs-select); color: var(--scs-on-select); transform: scale(1.08); box-shadow: var(--scs-select-rim); }
-.scs-tb-item { flex: none; min-width: 4em; height: 4em; border-radius: 2em; box-sizing: border-box; display: grid; place-items: center; cursor: pointer; }
+.scs-tb-item { flex: none; min-width: 4em; height: 4em; border-radius: min(2em, var(--scs-pill-r, 99px)); box-sizing: border-box; display: grid; place-items: center; cursor: pointer; }
 .scs-tb-item.scs-focus { background: rgba(255,255,255,.14); box-shadow: 0 0 0 .25em var(--scs-accent); }
 .scs-tb-item > svg { width: 2.4em; height: 2.4em; filter: drop-shadow(0 1px 3px rgba(0,0,0,.45)); }
 .scs-tb-plain.scs-focus { background: var(--scs-select); color: var(--scs-on-select); box-shadow: var(--scs-select-rim); }

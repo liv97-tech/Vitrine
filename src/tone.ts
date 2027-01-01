@@ -18,16 +18,23 @@ export function toneOf(source: CanvasImageSource): number {
   return (all.reduce((a, b) => a + b, 0) / all.length + top.reduce((a, b) => a + b, 0) / top.length) / 2;
 }
 
+/** Made small beside Steam's own work, as a picture of this size would hold up everything for three frames. */
+export async function smallOf(url: string, w = W, h = H): Promise<CanvasImageSource> {
+  try { return await createImageBitmap(await (await fetch(url)).blob(), { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' }); } catch { /* not to be had that way */ }
+  const img = new Image();
+  if (/^https?:/.test(url) && new URL(url).origin !== window.location.origin) img.crossOrigin = 'anonymous';
+  img.src = url;
+  await img.decode();
+  return img;
+}
+
 const known = new Map<string, number>();
 export const knownTone = (url: string) => known.get(url);
 export async function toneAt(url: string): Promise<number> {
   const had = known.get(url);
   if (had !== undefined) return had;
-  const img = new Image();
-  if (/^https?:/.test(url) && new URL(url).origin !== window.location.origin) img.crossOrigin = 'anonymous';
-  img.src = url;
-  await img.decode();
-  const tone = toneOf(img);
+  const small = await smallOf(url);
+  const tone = toneOf(small);
   if (known.size > 60) known.clear();
   known.set(url, tone);
   return tone;

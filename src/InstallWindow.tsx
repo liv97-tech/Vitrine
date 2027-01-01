@@ -87,7 +87,7 @@ function InstallPanel({ game, store, over, closeModal }: { game: Game; store: an
 const installCss = `
 .scs-panel.scs-game.scs-install { width: 66em; padding: 3em; display: flex; gap: 3.2em; }
 .scs-icover { position: relative; flex: none; width: 22.6em; aspect-ratio: 2 / 3; }
-.scs-iart { position: absolute; inset: 0; border-radius: 1.6em; overflow: hidden; background: rgba(255,255,255,.08); display: grid; place-items: center; text-align: center; }
+.scs-iart { position: absolute; inset: 0; border-radius: calc(1.6em * var(--scs-k, 1)); overflow: hidden; background: rgba(255,255,255,.08); display: grid; place-items: center; text-align: center; }
 .scs-iart span { padding: 1em; font-size: 1.6em; font-weight: 600; }
 .scs-icover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .16s ease-out; } .scs-iart img.scs-ready { opacity: 1; }
 .scs-icover .scs-iglow { filter: blur(2.4em) saturate(1.4); } .scs-icover .scs-iglow.scs-ready { opacity: .5; }
@@ -95,13 +95,13 @@ const installCss = `
 .scs-iside .scs-eyebrow { font-size: 1.5em; opacity: .75; }
 .scs-ititle { font-size: 2.9em; line-height: 1.16; font-weight: 700; margin: .2em 0 .45em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .scs-ifact { display: flex; align-items: center; gap: .6em; font-size: 1.55em; line-height: 1.9; opacity: .88; } .scs-ifact svg { width: 1.25em; height: 1.25em; }
-.scs-inote { font-size: 1.4em; line-height: 1.4; margin-top: .7em; padding: .6em .9em; border-radius: .9em; background: rgba(255,255,255,.12); }
+.scs-inote { font-size: 1.4em; line-height: 1.4; margin-top: .7em; padding: .6em .9em; border-radius: calc(.9em * var(--scs-k, 1)); background: rgba(255,255,255,.12); }
 .scs-igap { flex: 1; min-height: 1.6em; }
 .scs-idrives { margin: .8em -.4em 0; display: flex; flex-direction: column; gap: .5em; max-height: 14.5em; overflow-y: auto; scrollbar-width: none; padding: .4em; }
-.scs-idrive { display: flex; align-items: center; gap: 1em; flex: none; height: 4.2em; padding: 0 1.3em; border-radius: 1.4em; background: rgba(255,255,255,.07); cursor: pointer; } .scs-idrive svg { width: 2em; height: 2em; opacity: .6; }
+.scs-idrive { display: flex; align-items: center; gap: 1em; flex: none; height: 4.2em; padding: 0 1.3em; border-radius: calc(1.4em * var(--scs-k, 1)); background: rgba(255,255,255,.07); cursor: pointer; } .scs-idrive svg { width: 2em; height: 2em; opacity: .6; }
 .scs-idrive.scs-on { background: rgba(255,255,255,.16); } .scs-idrive.scs-on svg { opacity: 1; }
 .scs-idrive span { flex: 1; font-size: 1.5em; } .scs-idrive b { font-size: 1.3em; font-weight: 400; opacity: .75; }
-.scs-ibutton { flex: none; height: 3.1em; font-size: 1.6em; display: grid; place-items: center; border-radius: .95em; background: rgba(255,255,255,.1); cursor: pointer; transition: background-color .12s; } .scs-ibutton + .scs-ibutton { margin-top: .55em; }
+.scs-ibutton { flex: none; height: 3.1em; font-size: 1.6em; display: grid; place-items: center; border-radius: calc(.95em * var(--scs-k, 1)); background: rgba(255,255,255,.1); cursor: pointer; transition: background-color .12s; } .scs-ibutton + .scs-ibutton { margin-top: .55em; }
 .scs-ibutton.scs-first { font-weight: 600; background: rgba(255,255,255,.18); }
 .scs-ibutton.scs-focus, .scs-idrive.scs-focus { background: var(--scs-select); color: var(--scs-on-select); box-shadow: var(--scs-select-rim); }
 `;

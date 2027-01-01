@@ -29,6 +29,8 @@ import { switchCss, watchSwitches } from './switches';
 import { keyboardCss } from './keyboard';
 import { footerCss, watchFooter } from './footerBar';
 import { report } from './report';
+import { mainDoc } from './quickPanes';
+import { pageFadeCss } from './pageFade';
 import { headerCss, pageCss } from './styles';
 import { volumeCss } from './volume';
 
@@ -114,7 +116,7 @@ const look = (p: Part, make: () => string): string => { if (isOff(p)) return '';
 const css = () => {
   const s = getSettings();
   const page = s.animations && classesOf('page');
-  return [s.look ? lookCss() : '', colorCss(), look('rounds', roundsCss), s.gamePage && look('gamepage', gamePageCss), headerCss(s.barHome, s.barElsewhere, `:is(#header, ${classesOf('bars')?.('Header') ?? '#header'})`), iconCss(), coveredCss(), s.glassFooter && look('footer', footerCss), s.glassKeys && look('dialogs', keyboardCss), look('selection', selectionCss), look('media', mediaCss), s.sgdb && look('media', sgdbCss), look('library', searchCss), look('gamepage', achievementsCss), look('dialogs', dialogCss), look('dialogs', switchCss), look('settings', () => settingsPageCss(`:is(#header, ${classesOf('bars')?.('Header') ?? '#header'})`, classesOf('bars')?.('Footer'))), cornerCss(), page && pageCss(page('GamepadPage')), s.menus && look('menus', gameMenuCss), s.volumePopup && volumeCss(), s.steamMenu && look('steamMenu', steamMenuCss), s.steamMenu && look('quick', panelCss), s.steamMenu && s.floatQuick && look('quick', quickCardCss)].filter(Boolean).join('\n');
+  return [s.look ? lookCss() : '', colorCss(), look('rounds', roundsCss), s.gamePage && look('gamepage', gamePageCss), headerCss(s.barHome, s.barElsewhere, `:is(#header, ${classesOf('bars')?.('Header') ?? '#header'})`), iconCss(), coveredCss(), s.glassFooter && look('footer', footerCss), s.glassKeys && look('dialogs', keyboardCss), look('selection', selectionCss), look('media', mediaCss), s.sgdb && look('media', sgdbCss), look('library', searchCss), look('gamepage', achievementsCss), look('dialogs', dialogCss), look('dialogs', switchCss), look('settings', () => settingsPageCss(`:is(#header, ${classesOf('bars')?.('Header') ?? '#header'})`, classesOf('bars')?.('Footer'))), cornerCss(), page && (pageFadeCss(mainDoc()) || pageCss(page('GamepadPage'))), s.menus && look('menus', gameMenuCss), s.volumePopup && volumeCss(), s.steamMenu && look('steamMenu', steamMenuCss), s.steamMenu && look('quick', panelCss), s.steamMenu && s.floatQuick && look('quick', quickCardCss)].filter(Boolean).join('\n');
 };
 
 /** `main` is the window Host sits in; it is always included, even if Steam's lists change. */

@@ -88,14 +88,14 @@ ${getSettings().liquid ? `/* The page behind it stays in sight, only dimmed. */
 .ModalOverlayBackground:not(#scs):not(#scs):has(+ .ModalOverlayContent [${DIALOG}]) { background: rgba(6,7,12,.42) !important; }` : ''}
 /* A list to choose from: Steam's box around it cuts off a shadow in a square. */
 [${DIALOG}][role="listbox"]:not(#scs):not(#scs), .BasicUIContextMenu [${DIALOG}]:not(#scs):not(#scs) { box-shadow: var(--scs-rim) !important; filter: none !important; }
-[${DIALOG}]:not(#scs):not(#scs) .contextMenuItem { border-radius: 16px !important; }
+[${DIALOG}]:not(#scs):not(#scs) .contextMenuItem { border-radius: calc(16px * var(--scs-k, 1)) !important; }
 [${DIALOG}]:not(#scs):not(#scs) [data-scs-flat~="own"] { background: transparent !important; }
 ${button}:not(.gpfocus) { background: rgba(255,255,255,.12) !important; color: #fff !important; }
-${button} { border-radius: 12px !important; }
+${button} { border-radius: calc(12px * var(--scs-k, 1)) !important; }
 ${getSettings().liquid ? `[${DIALOG}]:not(#scs) :is(.DialogButton, button[type="button"], ${d('Button')}):not(.gpfocus) { background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important; border-color: transparent !important; }` : ''}
 ${button}.gpfocus { background: var(--scs-select) !important; color: var(--scs-on-select) !important; animation: none !important; box-shadow: var(--scs-select-rim) !important; }
 ${button}.gpfocus :is(div, span, svg) { color: var(--scs-on-select) !important; }
-${inside} ${d('Field')}:is(.gpfocus, .gpfocuswithin) { background: rgb(var(--scs-raised, 40 40 40)) !important; border-radius: 10px; }
+${inside} ${d('Field')}:is(.gpfocus, .gpfocuswithin) { background: rgb(var(--scs-raised, 40 40 40)) !important; border-radius: calc(10px * var(--scs-k, 1)); }
 ${inside} ${d('Field')}.gpfocus { box-shadow: inset 0 0 0 2px var(--scs-accent) !important; }
 [data-scs-quick]:not(#scs):not(#scs) ${q('Tab')}${q('Selected')}, [data-scs-quick]:not(#scs):not(#scs) [data-scs-tab]:is(.gpfocus, .gpfocuswithin) { background: var(--scs-select) !important;
   color: var(--scs-on-select) !important; animation: none !important; box-shadow: var(--scs-select-rim) !important; }

@@ -1,6 +1,7 @@
+import { CURVE, FADE, MOVE } from './motion';
 import { hubOf, leaveHub } from './hubData';
 import { quickClosed, quickPage } from './smartQuick';
-import { Focusable, Router } from '@decky/ui';
+import { Focusable, Navigation, Router } from '@decky/ui';
 import { ReactNode, useEffect, useRef } from 'react';
 import { padRows, watchWifi, wifiKnown, wifiRows } from './barMenus';
 import { TopBar as OldBar, Ring, Mirrored, Status, connections, openPower, openSettings, press, readStatus, topBarCss as oldCss } from './TopBar';
@@ -179,6 +180,9 @@ const openLoading = (el: HTMLElement, state: () => { held: boolean } | null, app
   openDrop(el, rows(), { centre: true, wide: 36, live: rows, loading: true });
 };
 
+/** As the button with three dots does it, so the page that fits opens here too. */
+const openQuick = () => { try { const m = menuStore(); if (typeof m?.ToggleSideMenu === 'function') m.ToggleSideMenu(2); else Navigation.OpenQuickAccessMenu(); } catch (e) { report('Quick Access button', String(e)); } };
+
 // ---- the bar ----
 
 /** Entries that can be left out, besides the pages. */
@@ -199,7 +203,7 @@ function Entry({ label, here, kind, open, children }: { label: string; here?: bo
 const LEFT = 11, RIGHT = 12, UP = 9, DOWN = 10;
 
 function OneBar({ here }: { here: string }) {
-  const { tabsHidden, animations, barHide, barClear } = useSettings();
+  const { tabsHidden, animations, barHide, barClear, corner } = useSettings();
   const ref = useRef<HTMLDivElement>(null);
   const status = usePoll<Status>(() => readStatus(ref.current?.ownerDocument), 1000);
   const online = usePoll(() => navigator.onLine !== false, 2000);
@@ -233,7 +237,7 @@ function OneBar({ here }: { here: string }) {
   const [home, ...pages] = shownTabs(tabsHidden, here, true);
 
   const move = (way: number): boolean => {
-    const all = Array.from(ref.current?.querySelectorAll('.scs-tab') ?? []);
+    const all = Array.from(ref.current?.querySelectorAll('.scs-tab, .scs-one-qam') ?? []);
     const at = all.findIndex((x) => x.classList.contains('scs-focus'));
     return at >= 0 && select(all[(at + way + all.length) % all.length]);
   };
@@ -256,7 +260,8 @@ function OneBar({ here }: { here: string }) {
     <Focusable ref={ref} className={`scs-topbar scs-onebar${hides ? ' scs-hides' : ''}${animations ? '' : ' scs-quiet'}`} flow-children="row" onGamepadDirection={direction as any}
       onCancelButton={(() => toGames(homeOf())) as any} onCancelActionDescription={here === 'Downloads' ? 'Back' : 'Back to games'}>
       <style>{barClearCss(barClear)}</style>
-      <div className="scs-one-time">{status.time}</div>
+      {/* Steam's browser keeps the old shape of blurred glass when only its corners change, so these two are made anew. */}
+      <div key={`time ${corner}`} className="scs-one-time">{status.time}</div>
       <div className="scs-dock">
         {tab(home)}
         {game && <Entry key="game" label={game.name} open={(el) => openPause(el, game)}><Icon name="play" /></Entry>}
@@ -268,7 +273,8 @@ function OneBar({ here }: { here: string }) {
         {face && shown('My profile') && <Entry label="My profile" kind="own" open={() => click(face.at)}><img className="scs-one-face" src={face.src} alt="" draggable={false} /></Entry>}
         {plain('Power', 'power', (el) => openPower(el, true))}
       </div>
-      <div className="scs-one-qam"><i /><i /><i /></div>
+      <Focusable key={`dots ${corner}`} noFocusRing className="scs-one-qam" focusClassName="scs-focus" aria-label="Quick Access" onGamepadFocus={() => wake(ref.current ?? undefined)}
+        onActivate={() => { wake(); openQuick(); }} onOKActionDescription="Quick Access"><i /><i /><i /></Focusable>
     </Focusable>
   );
 }
@@ -284,19 +290,20 @@ export function TopBar({ here = 'Home' }: { here?: string }) {
 
 export const topBarCss = `${oldCss}
 .scs-topbar.scs-onebar { background: none; padding: 0; height: 0; display: block; animation: none; z-index: 6; }
-.scs-one-time { position: absolute; left: 2.125em; top: .75em; height: 3.375em; box-sizing: border-box; padding: 0 1.35em; display: flex; align-items: center; border-radius: 1.6875em; font-size: 1.6em; line-height: 1.5; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
+.scs-one-time { position: absolute; left: 2.125em; top: .75em; height: 3.375em; box-sizing: border-box; padding: 0 1.35em; display: flex; align-items: center; border-radius: min(1.6875em, var(--scs-pill-r, 99px)); font-size: 1.6em; line-height: 1.5; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
   background: var(--scs-sheen,) var(--scs-pill); backdrop-filter: var(--scs-pill-blur); box-shadow: var(--scs-pill-rim), 0 .5em 1.875em rgba(0,0,0,var(--scs-pill-shade)); }
 .scs-one-time:empty { display: none; }
-/* Quick Access: the three dots of its button, on a glass pill in the corner the panel comes from. As tall as the bar. A sign, not something to select. */
-.scs-one-qam { position: absolute; right: 3.4em; top: 1.2em; width: 7.4em; height: 5.4em; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: .65em; border-radius: 2.7em;
+/* Quick Access: the three dots of its button, on a glass pill in the corner the panel comes from. As tall as the bar. Right of the last icon, and for a mouse. */
+.scs-one-qam { position: absolute; right: 3.4em; top: 1.2em; width: 7.4em; height: 5.4em; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: .65em; border-radius: min(2.7em, var(--scs-pill-r, 99px));
   background: var(--scs-sheen,) var(--scs-pill); backdrop-filter: var(--scs-pill-blur); box-shadow: var(--scs-pill-rim), 0 .8em 3em rgba(0,0,0,var(--scs-pill-shade)); transition: opacity .14s ease-out; }
-.scs-one-qam i { width: .62em; height: .62em; border-radius: 50%; background: #fff; }
-.scs-dock { position: absolute; left: 50%; top: 1.2em; translate: -50% 0; display: flex; align-items: center; gap: .2em; padding: .6em .6em; border-radius: 3.2em; white-space: nowrap;
-  background: var(--scs-sheen,) var(--scs-pill); backdrop-filter: var(--scs-pill-blur); box-shadow: var(--scs-pill-rim), 0 .8em 3em rgba(0,0,0,var(--scs-pill-shade)); transition: transform .3s cubic-bezier(.16, 1, .3, 1), opacity .14s ease-out; will-change: transform; }
-.scs-onebar[${AWAY}] .scs-dock { transform: translateY(-9em); opacity: 0; pointer-events: none; transition: transform .26s cubic-bezier(.3, 0, .8, .6), opacity .22s ease-in; }
+.scs-one-qam:hover { background: var(--scs-sheen,) linear-gradient(rgba(255,255,255,.12), rgba(255,255,255,.12)), var(--scs-pill); } .scs-one-qam.scs-focus { background: var(--scs-select); box-shadow: var(--scs-select-rim); }
+.scs-one-qam { cursor: pointer; } .scs-one-qam i { width: .62em; height: .62em; border-radius: 50%; background: #fff; }
+.scs-dock { position: absolute; left: 50%; top: 1.2em; translate: -50% 0; display: flex; align-items: center; gap: .2em; padding: .6em .6em; border-radius: min(3.2em, var(--scs-pill-r, 99px)); white-space: nowrap;
+  background: var(--scs-sheen,) var(--scs-pill); backdrop-filter: var(--scs-pill-blur); box-shadow: var(--scs-pill-rim), 0 .8em 3em rgba(0,0,0,var(--scs-pill-shade)); transition: transform ${MOVE} ${CURVE}, opacity .14s ease-out; will-change: transform; }
+.scs-onebar[${AWAY}] .scs-dock { transform: translateY(-9em); opacity: 0; pointer-events: none; transition: transform ${FADE} ease-in, opacity ${FADE} ease-in; }
 .scs-quiet .scs-dock { transition: none !important; }
 .scs-one-line { width: 1em; }
-.scs-dock .scs-tab { width: 5em; height: 4.2em; border-radius: 2.1em; flex: none; } .scs-dock .scs-tab > svg { width: 2.4em; height: 2.4em; opacity: .85; filter: drop-shadow(0 1px 3px rgba(0,0,0,.45)); } .scs-dock .scs-tab.scs-focus > svg { filter: none; } .scs-dock .scs-tab.scs-focus { transform: none; } .scs-dock .scs-tab.scs-focus > svg { opacity: 1; }
+.scs-dock .scs-tab { width: 5em; height: 4.2em; border-radius: min(2.1em, var(--scs-pill-r, 99px)); flex: none; } .scs-dock .scs-tab > svg { width: 2.4em; height: 2.4em; opacity: .85; filter: drop-shadow(0 1px 3px rgba(0,0,0,.45)); } .scs-dock .scs-tab.scs-focus > svg { filter: none; } .scs-dock .scs-tab.scs-focus { transform: none; } .scs-dock .scs-tab.scs-focus > svg { opacity: 1; }
 /* Always a circle inside the ring, which stays round in an entry that is wider than high. */
 .scs-one-load { position: absolute; left: 50%; top: 50%; translate: -50% -50%; height: 70%; width: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; object-position: center 18%; opacity: 0; transition: opacity .14s ease-out; } .scs-one-load.scs-ready { opacity: 1; }
 .scs-dock .scs-tab > .scs-loop { width: 100%; height: 100%; opacity: 1; } .scs-dock .scs-tab:has(.scs-loop) > svg:not(.scs-loop) { width: 1.9em; height: 1.9em; }
@@ -309,7 +316,7 @@ body .scs-dock .scs-tab.scs-tab:has(.scs-loop):is(.scs-focus, [data-open]) { bac
 .scs-dock .scs-tab::after { bottom: -.35em; width: .5em; height: .5em; margin-left: -.25em; background: var(--scs-accent); } .scs-dock .scs-tab.scs-focus::after { opacity: 0; } .scs-dock:not(:has(.scs-focus)) .scs-here::after { opacity: 1; }
 body:has(.scs-drop) .scs-dock .scs-tab[data-open] { background: var(--scs-select); color: var(--scs-on-select); box-shadow: var(--scs-select-rim); } body:has(.scs-drop) .scs-dock .scs-tab[data-open] > svg { opacity: 1; } body:has(.scs-drop) .scs-dock .scs-here::after { opacity: 0; }
 /* Steam's own controller icon and your picture keep their colours, so they get a ring instead of a filled circle. */
-.scs-dock .scs-e-own { width: auto; min-width: 5em; border-radius: 2.1em; } .scs-dock .scs-e-own.scs-focus { background: var(--scs-select); color: #fff; box-shadow: var(--scs-select-rim); }
+.scs-dock .scs-e-own { width: auto; min-width: 5em; border-radius: min(2.1em, var(--scs-pill-r, 99px)); } .scs-dock .scs-e-own.scs-focus { background: var(--scs-select); color: #fff; box-shadow: var(--scs-select-rim); }
 .scs-e-own .scs-tb-item { min-width: 0; height: auto; padding: 0 .9em; } .scs-one-face { width: 2.8em; height: 2.8em; border-radius: 50%; object-fit: cover; display: block; }
 .scs-e-name { position: absolute; left: 50%; top: calc(100% + .75em); transform: translate(-50%, -.4em); font-size: 1.4em; line-height: 1.3; font-weight: 600; color: #fff; text-shadow: 0 1px 5px rgba(0,0,0,.9); opacity: 0; transition: opacity .1s, transform .14s ease-out; pointer-events: none; max-width: 16em; overflow: hidden; text-overflow: ellipsis; }
 .scs-focus > .scs-e-name { opacity: 1; transform: translate(-50%, 0); }

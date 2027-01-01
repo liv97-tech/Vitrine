@@ -6,6 +6,7 @@ import { DOWNLOADS, LIBRARY, STEAMS_DOWNLOADS, plainNow } from './pages';
 import { restoreBrightness } from './Brightness';
 import { hookInstalls } from './InstallWindow';
 import { hookQuickAccess } from './QuickGames';
+import { endQuick } from './quickCard';
 import { unbrighten } from './quickPanes';
 import { watchFrost } from './frost';
 import { hookHomeButton, watchStarts } from './OneBar';
@@ -73,7 +74,7 @@ export default definePlugin(() => {
     onDismount() {
       settled();
       silence();
-      unhook(); unbrighten(); noInstalls(); unlit(); plain();
+      unhook(); endQuick(); unbrighten(); noInstalls(); unlit(); plain();
       letGo();
       forget(); thaw();
       routerHook.removePatch(HOME, patch);

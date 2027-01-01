@@ -72,7 +72,7 @@ export const searchCss = () => (getSettings().liquid ? `
 [${TOP}]${TOPMOST}, [${TOP}]${TOPMOST}::before { opacity: 1 !important; pointer-events: auto !important; background: transparent !important; box-shadow: none !important; }
 [${TOP}]${TOPMOST} > :not([${BOX}]):not(:has([${BOX}])):not(.gpfocus):not(:has(.gpfocus)) { opacity: 0 !important; pointer-events: none !important; }
 [${BOX}]:not(#scs):not(#scs) { position: relative; isolation: isolate; background: transparent !important; color: #fff !important; }
-[${BOX}]:not(#scs):not(#scs)::before { content: ""; position: absolute; z-index: -1; inset: 3px 10px 3px 8px; border-radius: 99px; background: var(--scs-sheen,) rgba(255,255,255,.1); box-shadow: var(--scs-rim); pointer-events: none; }
+[${BOX}]:not(#scs):not(#scs)::before { content: ""; position: absolute; z-index: -1; inset: 3px 10px 3px 8px; border-radius: min(99px, var(--scs-pill-r, 99px)); background: var(--scs-sheen,) rgba(255,255,255,.1); box-shadow: var(--scs-rim); pointer-events: none; }
 [${BOX}]:not(#scs):not(#scs):has(input:focus)::before, [${BOX}]:not(#scs):not(#scs):has(.gpfocus)::before { background: rgba(255,255,255,.2); box-shadow: var(--scs-select-rim, var(--scs-rim)); }
 [${BOX}]:not(#scs):not(#scs) > div { background: transparent !important; box-shadow: none !important; }
 [${BOX}]${TOPMOST} input, [${BOX}]${TOPMOST} input:is(:hover, :focus, .gpfocus) { border-color: transparent !important; outline: 0 !important; }
@@ -89,12 +89,12 @@ export const searchCss = () => (getSettings().liquid ? `
 [${LIST}]:not(#scs) { mask-image: linear-gradient(transparent calc(100vh / 720 * 47), #000 calc(100vh / 720 * 62), #000 calc(100% - 100vh / 720 * 92), transparent calc(100% - 100vh / 720 * 42)); }
 [${PAGE}]:not(#scs):has([${LIST}]) { background: ${screenLight('top')} !important; }
 [${TABS}] .Panel:has(> [role="tab"]):not(#scs) { isolation: isolate; }
-[${TABS}] .Panel:has(> [role="tab"]):not(#scs)::before { content: ""; position: absolute; z-index: -1; inset: 8px 2px; border-radius: 99px; background: var(--scs-sheen,) rgba(255,255,255,.1); box-shadow: var(--scs-rim); pointer-events: none; }
-[${LIST}] .Panel > .Panel[role="link"] + div:has(> div > svg):not(#scs) { box-sizing: border-box; width: fit-content; max-width: 100%; align-self: center; margin-left: auto; margin-right: auto; padding: 0 10px; border-radius: 99px; background: var(--scs-sheen,) rgba(255,255,255,.1); box-shadow: var(--scs-rim); }
+[${TABS}] .Panel:has(> [role="tab"]):not(#scs)::before { content: ""; position: absolute; z-index: -1; inset: 8px 2px; border-radius: min(99px, var(--scs-pill-r, 99px)); background: var(--scs-sheen,) rgba(255,255,255,.1); box-shadow: var(--scs-rim); pointer-events: none; }
+[${LIST}] .Panel > .Panel[role="link"] + div:has(> div > svg):not(#scs) { box-sizing: border-box; width: fit-content; max-width: 100%; align-self: center; margin-left: auto; margin-right: auto; padding: 0 10px; border-radius: min(99px, var(--scs-pill-r, 99px)); background: var(--scs-sheen,) rgba(255,255,255,.1); box-shadow: var(--scs-rim); }
 [${LIST}] .Panel > .Panel[role="link"] + div:has(> div > svg):not(#scs) :is(div, svg) { color: rgba(255,255,255,.85) !important; }
-[${LIST}] .Panel[role="link"]:not(:has(img)) > div > div:empty:has(+ div):not(#scs):not(#scs) { border-radius: calc(100vh / 720 * 11); background: var(--scs-sheen,) rgba(255,255,255,.1) !important; box-shadow: var(--scs-rim); }
+[${LIST}] .Panel[role="link"]:not(:has(img)) > div > div:empty:has(+ div):not(#scs):not(#scs) { border-radius: calc(100vh / 720 * 11 * var(--scs-k, 1)); background: var(--scs-sheen,) rgba(255,255,255,.1) !important; box-shadow: var(--scs-rim); }
 [${LIST}] .Panel[role="link"].gpfocus:not(:has(img)) > div > div:empty:has(+ div):not(#scs):not(#scs) { background: rgba(255,255,255,.24) !important; }
 [${LIST}] .Panel:has(> .Panel[role="link"].gpfocus) > .Panel[role="link"] + div:has(> div > svg):not(#scs) { background: rgba(255,255,255,.24); box-shadow: var(--scs-select-rim, var(--scs-rim)); }
 [${TABS}]:not(#scs), [${TABS}]:not(#scs)::before { background: transparent !important; backdrop-filter: none !important; }
-[${LIST}] img:not(#scs) { border-radius: calc(100vh / 720 * 11); }
-[${LIST}] div:has(> img):not(#scs) { border-radius: calc(100vh / 720 * 11); background-color: transparent; }` : '');
+[${LIST}] img:not(#scs) { border-radius: calc(100vh / 720 * 11 * var(--scs-k, 1)); }
+[${LIST}] div:has(> img):not(#scs) { border-radius: calc(100vh / 720 * 11 * var(--scs-k, 1)); background-color: transparent; }` : '');

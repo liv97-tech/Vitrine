@@ -108,36 +108,36 @@ export function watchRounds(doc: Document): () => void {
 const loaderCss = (glass: boolean) => {
   const card = '.CSSLoader_ThemeCard_Container:not(#scs)', soft = 'background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important;';
   return `
-${card} { border-radius: 14px !important; outline: none !important; scale: .965; ${glass ? soft : ''} }
-${card} .CSSLoader_ThemeCard_ImageContainer { border-radius: 13px 13px 0 0 !important; }
+${card} { border-radius: calc(14px * var(--scs-k, 1)) !important; outline: none !important; scale: .965; ${glass ? soft : ''} }
+${card} .CSSLoader_ThemeCard_ImageContainer { border-radius: calc(13px * var(--scs-k, 1)) calc(13px * var(--scs-k, 1)) 0 0 !important; }
 ${glass ? `${card} { position: relative; }
-${card}::after { content: "" !important; position: absolute !important; inset: 0 !important; border: 0 !important; border-radius: 14px; pointer-events: none; z-index: 3; background: none !important; box-shadow: var(--scs-soft-rim) !important; }
+${card}::after { content: "" !important; position: absolute !important; inset: 0 !important; border: 0 !important; border-radius: calc(14px * var(--scs-k, 1)); pointer-events: none; z-index: 3; background: none !important; box-shadow: var(--scs-soft-rim) !important; }
 ${card}:is(.gpfocus, .gpfocuswithin) { background: var(--scs-select) !important; box-shadow: 0 0 22px rgba(255,255,255,.22) !important; }
 ${card}:is(.gpfocus, .gpfocuswithin)::after { ${glassEdge} }` : ''}
-.CSSLoader_ThemeCard_NotifBubble:not(#scs) { border-radius: 14px 0 0 0; margin: 2px; }
-.CssLoader_ThemeBrowser_ScaleSlider:not(#scs) > div { border-radius: 12px !important; ${glass ? soft : ''} }
-.CSSLoader_AuthorView_Avatar:not(#scs), .selected-image:not(#scs) img, .image-carousel-entry:not(#scs) img { border-radius: 12px !important; }`;
+.CSSLoader_ThemeCard_NotifBubble:not(#scs) { border-radius: calc(14px * var(--scs-k, 1)) 0 0 0; margin: 2px; }
+.CssLoader_ThemeBrowser_ScaleSlider:not(#scs) > div { border-radius: calc(12px * var(--scs-k, 1)) !important; ${glass ? soft : ''} }
+.CSSLoader_AuthorView_Avatar:not(#scs), .selected-image:not(#scs) img, .image-carousel-entry:not(#scs) img { border-radius: calc(12px * var(--scs-k, 1)) !important; }`;
 };
 
 export function roundsCss(): string {
   const at = (as: string) => `[${ROUND}="${as}"]:not(#scs):not(#scs):not(#scs)`;
   const glass = getSettings().liquid;
   return `
-${at('press')} { border-radius: 12px !important; }
-${at('soft')} { border-radius: 12px !important; }
+${at('press')} { border-radius: calc(12px * var(--scs-k, 1)) !important; }
+${at('soft')} { border-radius: calc(12px * var(--scs-k, 1)) !important; }
 ${glass ? `${at('soft')}:not(.gpfocus) { background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important; border-color: transparent !important; color: #fff !important; }` : ''}
 ${loaderCss(glass)}
-${at('field')} { border-radius: 12px !important; outline: none !important; ${glass ? 'background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important; border: 1px solid transparent !important; color: #fff !important;' : ''} }
-${at('wrap')} { border-radius: 13px !important; ${glass ? 'background: transparent !important; border-color: transparent !important; box-shadow: none !important; outline: none !important;' : ''} }
-${at('wrap')}::before, ${at('wrap')}::after { border-radius: 13px !important; }
+${at('field')} { border-radius: calc(12px * var(--scs-k, 1)) !important; outline: none !important; ${glass ? 'background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important; border: 1px solid transparent !important; color: #fff !important;' : ''} }
+${at('wrap')} { border-radius: calc(13px * var(--scs-k, 1)) !important; ${glass ? 'background: transparent !important; border-color: transparent !important; box-shadow: none !important; outline: none !important;' : ''} }
+${at('wrap')}::before, ${at('wrap')}::after { border-radius: calc(13px * var(--scs-k, 1)) !important; }
 ${glass ? `${at('field')}:is(:focus, .gpfocus), .gpfocus > ${at('field')}, .gpfocuswithin > ${at('field')} { box-shadow: inset 0 1px 1px rgba(255,255,255,.75), inset 0 -1px 1px rgba(255,255,255,.42), inset 0 0 0 1px rgba(255,255,255,.24), 0 0 16px rgba(255,255,255,.16) !important; }` : ''}
-${at('frame')} { border-radius: 14px !important; ${glass ? 'border-color: rgba(255,255,255,.42) !important; border-width: 1px !important;' : ''} }
+${at('frame')} { border-radius: calc(14px * var(--scs-k, 1)) !important; ${glass ? 'border-color: rgba(255,255,255,.42) !important; border-width: 1px !important;' : ''} }
 ${at('away')} { opacity: 0 !important; }
-${at('head')} { border-radius: 16px !important; border-color: transparent !important; outline: none !important; overflow: visible; ${glass ? 'background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important;' : ''} }
+${at('head')} { border-radius: calc(16px * var(--scs-k, 1)) !important; border-color: transparent !important; outline: none !important; overflow: visible; ${glass ? 'background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important;' : ''} }
 ${at('head')} > * { background-color: transparent !important; } ${at('head')} div:not(:has(img)) { background-image: none !important; } ${at('head')}::before, ${at('head')}::after { background: transparent !important; box-shadow: none !important; }
-${at('head')} img { border-radius: 8px; }
+${at('head')} img { border-radius: calc(8px * var(--scs-k, 1)); }
 ${at('head')}:is(.gpfocus, .gpfocuswithin) { background: var(--scs-select) !important; box-shadow: var(--scs-select-rim) !important; }
 ${at('thin')} { border-color: rgba(255,255,255,.1) !important; box-shadow: none !important; }
-${at('picked')} { border-radius: 12px !important; background: var(--scs-select) !important; box-shadow: var(--scs-select-rim) !important; border-color: transparent !important; outline: none !important; }
+${at('picked')} { border-radius: calc(12px * var(--scs-k, 1)) !important; background: var(--scs-select) !important; box-shadow: var(--scs-select-rim) !important; border-color: transparent !important; outline: none !important; }
 `;
 }

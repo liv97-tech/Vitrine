@@ -1,3 +1,4 @@
+import { CURVE, MOVE } from './motion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import type { IconName } from './icons';
@@ -76,8 +77,8 @@ export function SavedNote() {
 const savedCss = `
 .scs-saved { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: #fff; pointer-events: none; overflow: hidden; font-size: calc(min(100vw / 1280, 100vh / 720) * 10); }
 .scs-saved-card { position: absolute; left: 50%; top: 7.9em; translate: -50% 0; display: flex; align-items: center; gap: 1.4em; box-sizing: border-box; max-width: 56em; padding: 1.1em 2.4em 1.1em 1.1em; border-radius: var(--scs-corner, 2.4em); white-space: nowrap;
-  background: var(--scs-sheen,) var(--scs-menu); backdrop-filter: var(--scs-blur); box-shadow: var(--scs-rim), 0 .8em 3em rgba(0,0,0,.3); animation: scs-saved-in .24s cubic-bezier(.16, 1, .3, 1); }
+  background: var(--scs-sheen,) var(--scs-menu); backdrop-filter: var(--scs-blur); box-shadow: var(--scs-rim), 0 .8em 3em rgba(0,0,0,.3); animation: scs-saved-in ${MOVE} ${CURVE}; }
 @keyframes scs-saved-in { from { opacity: 0; transform: translateY(-2em); } }
-.scs-saved-art { flex: none; width: 10.6em; height: 5.8em; border-radius: 1.4em; overflow: hidden; background: rgba(255,255,255,.1); } .scs-saved-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scs-saved-art { flex: none; width: 10.6em; height: 5.8em; border-radius: calc(1.4em * var(--scs-k, 1)); overflow: hidden; background: rgba(255,255,255,.1); } .scs-saved-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .scs-saved b { display: block; font-size: 1.6em; line-height: 1.3; font-weight: 600; overflow: hidden; text-overflow: ellipsis; } .scs-saved span { display: flex; align-items: center; gap: .5em; margin-top: .25em; font-size: 1.35em; line-height: 1.3; opacity: .88; } .scs-saved span svg { flex: none; width: 1.4em; height: 1.4em; }
 `;

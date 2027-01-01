@@ -17,6 +17,8 @@ export const LIVE = 'data-scs-live'; // it lies over a running game, which can't
 /** While it opens: nothing changes shape, so that it can simply fade in. */
 export const OPENING = 'data-scs-opening';
 export const WAIT = 'data-scs-wait';
+export const LEAVING = 'data-scs-leaving'; // just closed: it fades where it stands
+export const STILL = 'data-scs-still'; // the box Steam slides in from the side; ours doesn't slide
 export const PANED = 'data-scs-paned'; // the glass is in the page below, so the panel itself has none
 /** The icons lie in a bar of their own, this tall, with this much between it and the page. */
 export const BAR = 54, GAP = 10;

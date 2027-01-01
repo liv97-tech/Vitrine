@@ -1,10 +1,11 @@
+import { CURVE, MOVE } from './motion';
 /*
  * The bar as it lies over a running game. Only Steam's menu window can be seen there, and plugins may not be able to get hold of it from
  * where they run. So this is one function that needs nothing around it: it can be sent into that window as text. It draws with
  * plain elements, listens to the controller itself, and notes down what was chosen.
  */
 interface OverRow { key: string; icon: string; label: string; note?: string; risky?: boolean }
-export interface OverEntry { key: string; label: string; html: string; own?: boolean; here?: boolean; head?: { art: string[]; title: string; note: string }; rows?: OverRow[]; /** Told when its menu opens and closes, as key/+ and key/-. */ live?: boolean; wide?: number }
+export interface OverEntry { key: string; label: string; html: string; /** The three dots: not in the bar, but in the corner. Always the last one. */ corner?: boolean; own?: boolean; here?: boolean; head?: { art: string[]; title: string; note: string }; rows?: OverRow[]; /** Told when its menu opens and closes, as key/+ and key/-. */ live?: boolean; wide?: number }
 export interface OverModel { time: string; entries: OverEntry[]; start: string; line: number; back: string; still: boolean; frame?: string; live?: boolean; /** What the buttons do, ready to show. */ hints: string }
 export interface Over { show: (m: OverModel) => void; update: (m: OverModel) => void; hide: () => void; take: () => string[]; about: () => string; stop: () => void }
 
@@ -24,8 +25,9 @@ export function overBar(doc: Document, css: string): Over {
   style.textContent = css;
   doc.head.appendChild(style);
   const root = make('scs-layer scs-over');
-  const scrim = make('scs-scrim'), bar = make('scs-topbar scs-onebar'), time = make('scs-one-time'), dock = make('scs-dock');
-  bar.appendChild(time); bar.appendChild(dock); bar.appendChild(make('scs-one-qam', undefined, '<i></i><i></i><i></i>'));
+  const scrim = make('scs-scrim'), bar = make('scs-topbar scs-onebar'), time = make('scs-one-time'), dock = make('scs-dock'), dots = make('scs-one-qam', undefined, '<i></i><i></i><i></i>');
+  bar.appendChild(time); bar.appendChild(dock); bar.appendChild(dots);
+  dots.onclick = (ev) => { const to = model ? model.entries.findIndex((e) => !!e.corner) : -1; if (ev.isTrusted && to >= 0) { shut(); at = to; mark(); press(OK); } };
   const frame = doc.createElement('img');
   frame.className = 'scs-frame';
   frame.onload = () => { if (on) root.classList.add('scs-framed'); };
@@ -44,6 +46,7 @@ export function overBar(doc: Document, css: string): Over {
   const entry = () => (model ? model.entries[at] : undefined);
   const mark = () => {
     Array.from(dock.children).forEach((x, i) => x.classList.toggle('scs-focus', i === at && !panel));
+    dots.classList.toggle('scs-focus', !!entry()?.corner && !panel);
     Array.from(dock.children).forEach((x, i) => x.toggleAttribute('data-open', i === at && !!panel));
     if (panel) Array.from(panel.querySelectorAll('.scs-prow')).forEach((x, i) => {
       x.classList.toggle('scs-focus', i === row);
@@ -115,6 +118,7 @@ export function overBar(doc: Document, css: string): Over {
     time.textContent = model.time; hints.innerHTML = model.hints;
     dock.textContent = '';
     model.entries.forEach((e, i) => {
+      if (e.corner) return;
       const x = make('scs-tab' + (e.own ? ' scs-e-own' : '') + (e.here ? ' scs-here' : '') + (i === model!.line ? ' scs-after' : ''), undefined, e.html);
       const name = doc.createElement('span');
       name.className = 'scs-e-name'; name.textContent = e.label;
@@ -250,12 +254,12 @@ export const overCss = `
 /* The game where it stopped, just out of focus. */
 .scs-over > .scs-frame { position: absolute; inset: -3em; width: calc(100% + 6em); height: calc(100% + 6em); object-fit: cover; filter: blur(.9em) brightness(.86) saturate(1.1); opacity: 0; transition: opacity .18s ease-out; }
 .scs-over.scs-on.scs-framed > .scs-frame { opacity: 1; } .scs-over.scs-on:is(.scs-framed, .scs-live) > .scs-scrim { opacity: .5; }
-.scs-over-hints { position: absolute; right: 2em; bottom: 1.05em; box-sizing: border-box; height: 3.3em; display: flex; align-items: center; padding: 0 1.6em 0 1.2em; color: #fff; opacity: 0; transition: opacity .16s ease-out; border-radius: 99px; background: var(--scs-pill-sheen,) var(--scs-pill); backdrop-filter: var(--scs-pill-blur); box-shadow: var(--scs-pill-rim); }
+.scs-over-hints { position: absolute; right: 2em; bottom: 1.05em; box-sizing: border-box; height: 3.3em; display: flex; align-items: center; padding: 0 1.6em 0 1.2em; color: #fff; opacity: 0; transition: opacity .16s ease-out; border-radius: min(99px, var(--scs-pill-r, 99px)); background: var(--scs-pill-sheen,) var(--scs-pill); backdrop-filter: var(--scs-pill-blur); box-shadow: var(--scs-pill-rim); }
 .scs-over.scs-on > .scs-over-hints { opacity: 1; } .scs-over-hints span { font-size: 1.35em; font-weight: 500; margin: 0 1.2em 0 .6em; } .scs-over-hints span:last-child { margin-right: 0; } .scs-over-hints svg { width: 2.2em; height: 2.2em; }
 .scs-over-hints b { box-sizing: border-box; min-width: 1.83em; height: 1.83em; padding: 0 .52em; display: grid; place-items: center; border-radius: .52em; font-size: 1.15em; font-weight: 600; box-shadow: inset 0 0 0 .12em rgba(255,255,255,.8); }
 .scs-over > .scs-scrim { background: linear-gradient(rgba(0,0,0,.72), rgba(0,0,0,.38) 60%); animation: none; opacity: 0; transition: opacity .14s ease-out; } .scs-over.scs-on > .scs-scrim { opacity: 1; }
 .scs-over .scs-topbar.scs-onebar { transform: translateY(-9em); opacity: 0; transition: transform .16s ease-in, opacity .14s ease-out; }
-.scs-over.scs-on .scs-topbar.scs-onebar { transform: none; opacity: 1; transition: transform .3s cubic-bezier(.16, 1, .3, 1), opacity .14s ease-out; }
+.scs-over.scs-on .scs-topbar.scs-onebar { transform: none; opacity: 1; transition: transform ${MOVE} ${CURVE}, opacity .14s ease-out; }
 .scs-over .scs-panel.scs-drop { max-height: calc(100vh - 12em); } .scs-over .scs-panel.scs-swap { animation: none; } .scs-over .scs-swap .scs-prow { animation: none; }
 .scs-over .scs-after { margin-left: 1.2em; } 
 .scs-over.scs-calm, .scs-over.scs-calm * { transition: none !important; animation: none !important; }

@@ -221,7 +221,7 @@ export const quickGamesCss = (): string => {
 .scs-quick${id} { display: flex !important; flex-direction: column; gap: ${px(9)}; grid-column: 1 / -1 !important; margin: 0 -9px !important; color: #fff; }
 .scs-q-top${id} { order: -2 !important; padding-bottom: ${px(8)}; } .scs-q-end${id} { order: 99 !important; padding-bottom: ${px(8)}; }
 .scs-quick${id}:empty { display: none !important; }
-.scs-q-row { display: flex; align-items: center; gap: ${px(11)}; padding: ${px(8)}; border-radius: ${px(14)}; cursor: pointer; position: relative; isolation: isolate; }
+.scs-q-row { display: flex; align-items: center; gap: ${px(11)}; padding: ${px(8)}; border-radius: calc(${px(14)} * var(--scs-k, 1)); cursor: pointer; position: relative; isolation: isolate; }
 .scs-q-row::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: transparent; transition: background-color .15s, box-shadow .12s; }
 /* Over its own light a row needs a darker surface, or the words would be hard to read on bright artwork. */
 .scs-q-lit::before { background: rgba(34,32,31,.66); }
@@ -229,7 +229,7 @@ export const quickGamesCss = (): string => {
 .scs-q-glow { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; filter: blur(${px(11)}) saturate(1.7); opacity: 0; transition: opacity .16s ease-out; pointer-events: none; }
 .scs-q-glow.scs-ready { opacity: .42; } .scs-focus > .scs-q-glow.scs-ready { opacity: .95; }
 .scs-q-row.scs-still, .scs-q-row.scs-still::before, .scs-q-row.scs-still * { transition: none !important; }
-.scs-q-art { flex: none; width: ${px(72)}; height: ${px(37)}; border-radius: ${px(8)}; overflow: hidden; background: rgba(255,255,255,.1); }
+.scs-q-art { flex: none; width: ${px(72)}; height: ${px(37)}; border-radius: calc(${px(8)} * var(--scs-k, 1)); overflow: hidden; background: rgba(255,255,255,.1); }
 .scs-q-art img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .14s ease-out; } .scs-q-art img.scs-ready { opacity: 1; }
 .scs-q-text { min-width: 0; flex: 1; } .scs-q-text b { display: block; font-size: ${px(14)}; line-height: 1.35; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .scs-q-text span { display: block; font-size: ${px(12)}; line-height: 1.35; opacity: .7; font-variant-numeric: tabular-nums; }

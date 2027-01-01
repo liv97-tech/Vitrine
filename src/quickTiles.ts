@@ -97,6 +97,14 @@ export function tileRows(card: Element, rows: Element[]) {
     if (getSettings().quickClean && slider && beside.some((x) => x.querySelector(slider))) beside.forEach((x) => { if (!x.querySelector(slider) && !x.matches('.scs-quick') && !x.querySelector('.scs-quick')) mark(x, GONE); });
     if (slider) beside.forEach((x) => { if (x.querySelector(slider) && x.querySelectorAll(d('Field')).length <= 4) untitle(x); });
   }
+  const slider = classesOf('slider')?.('SliderControl');
+  // The same below the switches themselves: the list of Bluetooth devices, and "Add Device". Only beside these two switches, as other pages have buttons of their own there.
+  if (getSettings().quickClean && slider && card.querySelector(slider) && found.some((t) => kindOf(t.text) !== 'other')) {
+    const stays = (x: Element) => found.some((t) => t.row === x || t.row.contains(x)) || x.matches(`.scs-quick, ${slider}, ${d('ToggleRail')}`);
+    const holds = (x: Element) => found.some((t) => x.contains(t.row)) || !!x.querySelector(`.scs-quick, ${slider}, ${d('ToggleRail')}`);
+    const clean = (box: Element) => Array.from(box.children).forEach((x) => { if (stays(x) || x.matches('style')) return; if (holds(x)) { if (found.some((t) => x.contains(t.row))) clean(x); } else if (x.querySelector(`${d('Field')}, button, [role="button"]`) || x.matches(`${d('Field')}, button, [role="button"]`)) mark(x, GONE); });
+    clean(grid);
+  }
   if (classesOf('slider')) rows.forEach((row) => { const v = valueOf(row); if (v !== null && page && fresh.get(page)?.has(PAGE) && page.contains(row)) {
     mark(row, VALUE, v);
     // Only an icon and the slider, in a row around Steam's own: nothing is lost when the bar takes all of it.
@@ -307,7 +315,7 @@ export function tileCss(): string {
 [${GRID}]${id} ${tile} { grid-column: auto; order: 3; } [${GRID}]${id} [${KIND}="wifi"]${tile} { order: 1; } [${GRID}]${id} [${KIND}="bluetooth"]${tile} { order: 2; }
 [${GRID}]${id} [${WIDE}]${tile} { grid-column: 1 / -1; }
 [${TITLE}]${id}, [${GRID}]${id} [${GONE}]${id}, [${PAGE}]${id} [${GONE}]${id} { display: none !important; }
-${tile} { background: rgba(255,255,255,.1) !important; border-radius: ${px(18)} !important; padding: 0 !important; overflow: hidden; position: relative; width: auto !important; box-shadow: none !important; }
+${tile} { background: rgba(255,255,255,.1) !important; border-radius: calc(${px(18)} * var(--scs-k, 1)) !important; padding: 0 !important; overflow: hidden; position: relative; width: auto !important; box-shadow: none !important; }
 ${tile}::before { display: none !important; }
 ${inner} { min-height: ${px(80)} !important; padding: 0 !important; margin: 0 !important; box-sizing: border-box !important; background-color: transparent; width: 100% !important; display: flex !important; align-items: center !important; }
 ${field}${tile} { background: rgba(255,255,255,.1) !important; }
@@ -336,8 +344,8 @@ ${tile} :is(.gpfocus, .gpfocuswithin) { outline: none !important; box-shadow: no
 [${THICK}]${id} { --scs-fill: calc(${px(50)} + (100% + var(--scs-bl, 0px) + var(--scs-br, 0px) - ${px(50)}) * var(--scs-lv, 0)); margin-bottom: ${px(8)} !important; }
 [${THICK}]${id} [style*="normalized-slider-value"] { opacity: 0 !important; }
 [${THICK}]${id} svg { color: #15171f !important; }
-[${THICK}]${id} ${field}::before { content: "" !important; display: block !important; position: absolute !important; z-index: -2; inset: 0 calc(-1 * var(--scs-br, 0px) - ${px(30)}) 0 calc(-1 * var(--scs-bl, 0px)) !important; width: auto !important; height: auto !important; margin: 0 !important; opacity: 1 !important; transform: none !important; background: rgba(255,255,255,.12) !important; border: 0 !important; border-radius: ${px(18)} !important; box-shadow: none !important; pointer-events: none; }
-[${THICK}]${id}${id}::before, [${THICK}]${id}${id}:is(.gpfocus, .gpfocuswithin, :has(.gpfocus))::before { inset: 0 auto 0 calc(-1 * var(--scs-bl, 0px)) !important; width: var(--scs-fill) !important; background: rgba(255,255,255,.92) !important; border-radius: ${px(18)} !important; box-shadow: none !important; }
+[${THICK}]${id} ${field}::before { content: "" !important; display: block !important; position: absolute !important; z-index: -2; inset: 0 calc(-1 * var(--scs-br, 0px) - ${px(30)}) 0 calc(-1 * var(--scs-bl, 0px)) !important; width: auto !important; height: auto !important; margin: 0 !important; opacity: 1 !important; transform: none !important; background: rgba(255,255,255,.12) !important; border: 0 !important; border-radius: calc(${px(18)} * var(--scs-k, 1)) !important; box-shadow: none !important; pointer-events: none; }
+[${THICK}]${id}${id}::before, [${THICK}]${id}${id}:is(.gpfocus, .gpfocuswithin, :has(.gpfocus))::before { inset: 0 auto 0 calc(-1 * var(--scs-bl, 0px)) !important; width: var(--scs-fill) !important; background: rgba(255,255,255,.92) !important; border-radius: calc(${px(18)} * var(--scs-k, 1)) !important; box-shadow: none !important; }
 [${THICK}]${id}:is(.gpfocus, .gpfocuswithin, :has(.gpfocus)) ${field}::before { box-shadow: ${getSettings().liquid ? ringOut() : `0 0 0 ${px(3)} var(--scs-ring, #fff)`} !important; }
 [${THICK}]${id}${id}::after { --scs-fill: calc(${px(50)} + (100% - ${px(50)}) * var(--scs-lv, 0)); inset: 0 calc(-1 * var(--scs-br, 0px)) 0 calc(-1 * var(--scs-bl, 0px)) !important; transform: none !important; display: flex !important; align-items: center; justify-content: flex-end; padding-right: ${px(15)} !important; box-sizing: border-box; font-size: ${px(14)}; font-weight: 600; pointer-events: none;
   background: linear-gradient(90deg, #15171f var(--scs-fill), #fff var(--scs-fill)) !important; -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; }
@@ -346,8 +354,8 @@ ${tile} :is(.gpfocus, .gpfocuswithin) { outline: none !important; box-shadow: no
 [${CHARGE}]${id}::after { content: attr(${CHARGE}) !important; display: block !important; position: static !important; width: auto !important; height: auto !important; background: none !important; font-size: ${px(14)}; line-height: ${px(24)}; font-weight: 500; color: rgba(255,255,255,.88); text-align: right; font-variant-numeric: tabular-nums; }
 /* A place for each step. */
 [${STEPS}]${id} { position: relative !important; display: block !important; height: ${px(42)} !important; min-height: 0 !important; isolation: isolate; }
-[${STEPS}]${id}::before { content: "" !important; display: block !important; position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important; z-index: -2; background: rgba(255,255,255,.12) !important; border-radius: ${px(17)} !important; }
-[${STEPS}]${id}::after { content: "" !important; display: block !important; position: absolute !important; z-index: -1; inset: ${px(4)} auto ${px(4)} calc(${px(4)} + (100% - ${px(8)}) * var(--normalized-slider-value, 0) * (var(--scs-n) - 1) / var(--scs-n)) !important; width: calc((100% - ${px(8)}) / var(--scs-n)) !important; height: auto !important; background: #fff !important; border-radius: ${px(13)} !important; transition: ${getSettings().animations ? 'left .12s ease-out' : 'none'}; }
+[${STEPS}]${id}::before { content: "" !important; display: block !important; position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important; z-index: -2; background: rgba(255,255,255,.12) !important; border-radius: calc(${px(17)} * var(--scs-k, 1)) !important; }
+[${STEPS}]${id}::after { content: "" !important; display: block !important; position: absolute !important; z-index: -1; inset: ${px(4)} auto ${px(4)} calc(${px(4)} + (100% - ${px(8)}) * var(--normalized-slider-value, 0) * (var(--scs-n) - 1) / var(--scs-n)) !important; width: calc((100% - ${px(8)}) / var(--scs-n)) !important; height: auto !important; background: #fff !important; border-radius: calc(${px(13)} * var(--scs-k, 1)) !important; transition: ${getSettings().animations ? 'left .12s ease-out' : 'none'}; }
 ${[3, 4, 5, 6].map((n) => `[${STEPS}="${n}"]${id} { --scs-n: ${n}; }`).join(' ')}
 [${STEPS}]${id} [${BAR}] { position: absolute !important; inset: 0 !important; opacity: 0 !important; }
 [${STEPS}]${id} [${NAMES}] { position: absolute !important; inset: ${px(4)} !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; display: grid !important; grid-template-columns: repeat(var(--scs-n), minmax(0, 1fr)) !important; align-items: center; pointer-events: none; }

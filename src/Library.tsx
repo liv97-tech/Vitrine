@@ -1,3 +1,4 @@
+import { CURVE } from './motion';
 import { ambient } from './ambient';
 import { ConfirmModal, Focusable, NavEntryPositionPreferences, TextField, showModal } from '@decky/ui';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
@@ -239,7 +240,7 @@ body:has(.scs-lib) #Footer { background: transparent !important; box-shadow: non
 .scs-lib-body { flex: 1; min-height: 0; display: flex; }
 /* Room for rings and glow around the outermost things. */
 .scs-view { position: relative; flex: 1; min-height: 0; overflow: hidden; overflow: clip; margin: 0 -1.2em; padding: 0 1.2em; }
-.scs-inner { position: relative; padding: .8em 0 1.6em; transition: transform .18s cubic-bezier(.16, 1, .3, 1); will-change: transform; }
+.scs-inner { position: relative; padding: .8em 0 1.6em; transition: transform .18s ${CURVE}; will-change: transform; }
 .scs-key.scs-cap { padding: 0 .45em; border-radius: .45em; }
 .scs-key { display: inline-grid; place-items: center; min-width: 1.7em; height: 1.7em; box-sizing: border-box; border: .12em solid currentColor; border-radius: 1em; font-size: .85em; font-weight: 700; }
 `;
@@ -249,7 +250,7 @@ const libraryCss = `${pagesCss}
 .scs-lib-keys { display: flex; align-items: center; gap: .6em; height: 3.83em; color: #C5C5C5; font-size: 1.2em; }
 .scs-lib-keys .scs-bumper { font-size: .95em; }
 .scs-lib-group { padding: 1.1em 1em .5em; font-size: 1.25em; color: #A9A9A9; }
-.scs-side { position: relative; display: flex; align-items: center; gap: 1.1em; height: 4.2em; padding: 0 1.4em; border-radius: 1.4em; cursor: pointer; transition: background-color .12s, color .12s; }
+.scs-side { position: relative; display: flex; align-items: center; gap: 1.1em; height: 4.2em; padding: 0 1.4em; border-radius: calc(1.4em * var(--scs-k, 1)); cursor: pointer; transition: background-color .12s, color .12s; }
 .scs-side svg { flex: none; width: 1.9em; height: 1.9em; opacity: .8; }
 .scs-side span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 1.45em; font-weight: 500; }
 .scs-side b { font-size: 1.3em; font-weight: 400; opacity: .65; }
@@ -259,17 +260,17 @@ const libraryCss = `${pagesCss}
 /* The glow of the covers in the top row reaches up here, and what is scrolled away fades out instead of ending in a line. */
 .scs-lib-main .scs-view { margin: -3em -3.8em 0; padding: 3em 3.8em 0; -webkit-mask: linear-gradient(transparent, #000 3em, #000 calc(100% - 1.4em), transparent); mask: linear-gradient(transparent, #000 3em, #000 calc(100% - 1.4em), transparent); }
 /* A to Z, in the margin on the right. */
-.scs-lib-rail { position: absolute; right: -3.7em; top: .2em; bottom: .6em; width: 2.7em; box-sizing: border-box; padding: .9em 0; border-radius: 2em; display: flex; flex-direction: column; background: var(--scs-sheen,) rgba(16,18,26,.3); box-shadow: var(--scs-rim); }
+.scs-lib-rail { position: absolute; right: -3.7em; top: .2em; bottom: .6em; width: 2.7em; box-sizing: border-box; padding: .9em 0; border-radius: min(2em, var(--scs-pill-r, 99px)); display: flex; flex-direction: column; background: var(--scs-sheen,) rgba(16,18,26,.3); box-shadow: var(--scs-rim); }
 .scs-lib-rail span { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 1.05em; line-height: 1; font-weight: 500; opacity: .65; cursor: pointer; } .scs-lib-rail .scs-unused { opacity: .22; cursor: default; } .scs-lib-rail .scs-now { opacity: 1; font-size: 1.5em; font-weight: 700; }
 .scs-lib-large { position: absolute; z-index: 3; left: 50%; top: 45%; width: 1.7em; height: 1.7em; margin: -.85em 0 0 -.85em; display: grid; place-items: center; font-size: 10em; line-height: 1; font-weight: 600; border-radius: .4em; background: var(--scs-sheen,) var(--scs-menu); backdrop-filter: var(--scs-blur); box-shadow: var(--scs-rim); opacity: 0; transition: opacity .16s ease-out; pointer-events: none; } .scs-lib-large[data-on] { opacity: 1; transition: none; }
 .scs-lib-main { position: relative; flex: 1; min-width: 0; margin-right: 4.4em; display: flex; flex-direction: column; }
 .scs-lib-head { position: relative; z-index: 1; display: flex; align-items: center; height: 4.6em; margin-bottom: .6em; }
 .scs-lib-head > div { font-size: 1.35em; color: #C5C5C5; } .scs-lib-head > div:first-child, .scs-lib-sort { flex: 1; }
-.scs-lib-search { flex: none; width: 24em; height: 2.7em; box-sizing: border-box; padding: 0 .7em 0 1em; border-radius: 2em; display: flex; align-items: center; gap: .9em; background: rgb(var(--scs-raised, 40 40 40)); cursor: pointer; }
+.scs-lib-search { flex: none; width: 24em; height: 2.7em; box-sizing: border-box; padding: 0 .7em 0 1em; border-radius: min(2em, var(--scs-pill-r, 99px)); display: flex; align-items: center; gap: .9em; background: rgb(var(--scs-raised, 40 40 40)); cursor: pointer; }
 .scs-lib-search svg { width: 1.5em; height: 1.5em; } .scs-lib-search span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .scs-lib-search.scs-has { color: #fff; box-shadow: inset 0 0 0 .13em var(--scs-accent); }
 .scs-lib-sort { display: flex; align-items: center; justify-content: flex-end; gap: .6em; cursor: pointer; }
 .scs-lib-row { display: grid; gap: 1.6em; margin-bottom: 1.6em; }
-.scs-cover { position: relative; aspect-ratio: 2 / 3; border-radius: 1.3em; cursor: pointer; }
+.scs-cover { position: relative; aspect-ratio: 2 / 3; border-radius: calc(1.3em * var(--scs-k, 1)); cursor: pointer; }
 .scs-cover-art { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background: #2C2C2C; }
 .scs-cover-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 15%; opacity: 0; transition: opacity .14s ease-out; }
 .scs-cover-art img.scs-ready { opacity: 1; }
@@ -277,10 +278,10 @@ const libraryCss = `${pagesCss}
 .scs-cover-art:has(img.scs-ready) .scs-cover-name { opacity: 0; }
 .scs-away .scs-cover-art img.scs-ready { opacity: .5; } .scs-away.scs-focus .scs-cover-art img.scs-ready { opacity: .9; }
 .scs-cover-get { position: absolute; right: .7em; bottom: .7em; width: 2.6em; height: 2.6em; border-radius: 50%; display: grid; place-items: center; background: rgba(10,10,10,.75); } .scs-cover-get svg { width: 1.7em; height: 1.7em; }
-.scs-cover::after { content: ""; position: absolute; inset: -.55em; border: .3em solid var(--scs-ring, #fff); border-radius: 1.2em; opacity: 0; transition: opacity .12s; pointer-events: none; }
+.scs-cover::after { content: ""; position: absolute; inset: -.55em; border: .3em solid var(--scs-ring, #fff); border-radius: calc(1.2em * var(--scs-k, 1)); opacity: 0; transition: opacity .12s; pointer-events: none; }
 .scs-cover.scs-focus::after { opacity: 1; } 
 .scs-cover-glow { z-index: -1; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; filter: blur(1.8em) saturate(1.5); opacity: 0; transition: opacity .16s ease-out; } .scs-cover-glow.scs-ready { opacity: .55; }
-.scs-lib .scs-badge { position: absolute; z-index: 2; top: .7em; left: .7em; font-size: 1.1em; font-weight: 600; padding: .25em .7em; border-radius: .7em; background: rgba(10,10,10,.8); box-shadow: inset 0 0 0 1px var(--scs-accent); }
+.scs-lib .scs-badge { position: absolute; z-index: 2; top: .7em; left: .7em; font-size: 1.1em; font-weight: 600; padding: .25em .7em; border-radius: calc(.7em * var(--scs-k, 1)); background: rgba(10,10,10,.8); box-shadow: inset 0 0 0 1px var(--scs-accent); }
 .scs-cover-store { position: absolute; z-index: 2; left: .7em; bottom: .7em; width: 2.6em; height: 2.6em; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(10,10,10,.75); } .scs-cover-store svg { width: 1.6em; height: 1.6em; } .scs-cover-store[data-store="steam"] svg { width: 1.8em; height: 1.8em; }
 .scs-lib-none { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.8em; color: #A9A9A9; }
 `;

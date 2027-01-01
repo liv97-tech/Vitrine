@@ -14,12 +14,12 @@ function dressToasts(on: boolean, font: string) {
   if (!on) return;
   const at = `[${MARK}]:not(#scs)`;
   document.head.appendChild(Object.assign(document.createElement('style'), { id: ID, textContent: `${font}
-${at} { translate: -12px 0; border-radius: 14px !important; border-color: transparent !important; outline: none !important; overflow: hidden !important;
+${at} { translate: -12px 0; border-radius: calc(14px * var(--scs-k, 1)) !important; border-color: transparent !important; outline: none !important; overflow: hidden !important;
   background: linear-gradient(rgba(255,255,255,.1), rgba(255,255,255,.03)), rgb(30 27 36 / .94) !important;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), inset 0 1px 0 rgba(255,255,255,.28), 0 6px 18px rgba(0,0,0,.35) !important; }
 [${BAR}="track"]:not(#scs) { background: rgba(255,255,255,.2) !important; } [${BAR}="fill"]:not(#scs) { background: rgba(255,255,255,.94) !important; }
 /* An achievement: its picture round and clear of the edge; unlocked, the medal turns gold and light runs over it once. */
-[${MARK}="won"]:not(#scs) img, [${MARK}="step"]:not(#scs) img { scale: .78; border-radius: 10px; }
+[${MARK}="won"]:not(#scs) img, [${MARK}="step"]:not(#scs) img { scale: .78; border-radius: calc(10px * var(--scs-k, 1)); }
 [${MARK}="won"]:not(#scs) { position: relative; box-shadow: inset 0 0 0 1px rgba(255,214,130,.38), inset 0 1px 0 rgba(255,236,190,.6), 0 0 16px rgba(255,196,92,.38) !important; }
 [${MARK}="won"]:not(#scs) svg { color: #ffd584 !important; filter: drop-shadow(0 0 4px rgba(255,196,92,.8)); }
 [${MARK}="won"]:not(#scs)::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255,240,205,.42) 50%, transparent 62%) no-repeat; background-size: 220% 100%; background-position: 160% 0; animation: scs-won 1.1s ease-in-out .45s both; }

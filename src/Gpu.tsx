@@ -76,7 +76,7 @@ export const gpuCss = (): string => {
 .scs-quick .scs-gpu { color: #fff; } .scs-quick .scs-gpu :is(.scs-gpu-tile span, .scs-gpu-note, .scs-q-head) { color: rgba(255,255,255,.78); }
 .scs-gpu { display: flex; flex-direction: column; gap: ${px(8)}; }
 .scs-gpu-row { display: flex; gap: ${px(8)}; }
-.scs-gpu-tile { flex: 1; min-width: 0; box-sizing: border-box; padding: ${px(10)} ${px(13)}; border-radius: ${px(18)}; background: rgba(255,255,255,.14); }
+.scs-gpu-tile { flex: 1; min-width: 0; box-sizing: border-box; padding: ${px(10)} ${px(13)}; border-radius: calc(${px(18)} * var(--scs-k, 1)); background: rgba(255,255,255,.14); }
 .scs-gpu-tile b { display: block; font-size: ${px(20)}; line-height: 1.25; font-weight: 600; font-variant-numeric: tabular-nums; } .scs-gpu-tile span { display: block; font-size: ${px(11.5)}; line-height: 1.35; white-space: nowrap; }
 .scs-q-bright.scs-q-watt { margin-bottom: 0; }
 .scs-gpu-note { padding: 0 ${px(4)}; font-size: ${px(11.5)}; line-height: 1.4; }`;

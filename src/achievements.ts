@@ -58,15 +58,15 @@ ${at('list')}:not(#scs):not(#scs) { background: linear-gradient(rgb(14 15 22 / .
 /* No mask on the list: glass inside it couldn't blur the artwork then. The hints get a shade instead. */
 body:has(${at('list')}) #Footer:not(#scs) { background: linear-gradient(transparent, rgb(14 15 22 / .92) 45%) !important; box-shadow: 0 ${u(-14)} ${u(24)} ${u(4)} rgb(14 15 22 / .55) !important; }
 ${at('head')} { position: relative; isolation: isolate; }
-${at('head')}::before { content: ""; position: absolute; z-index: -1; inset: ${u(-12)} ${u(-4)}; border-radius: 24px; background: var(--scs-pill-sheen,) rgb(var(--scs-page, 28 28 28) / .5); backdrop-filter: var(--scs-lens, blur(24px)); box-shadow: var(--scs-pill-rim); }
+${at('head')}::before { content: ""; position: absolute; z-index: -1; inset: ${u(-12)} ${u(-4)}; border-radius: calc(24px * var(--scs-k, 1)); background: var(--scs-pill-sheen,) rgb(var(--scs-page, 28 28 28) / .5); backdrop-filter: var(--scs-lens, blur(24px)); box-shadow: var(--scs-pill-rim); }
 ${at('head')} > * { padding: 0 ${u(10)}; box-sizing: border-box; }
 ${at('plain')} { background: transparent !important; }
 ${at('track')} { background: rgba(255,255,255,.18) !important; }
 ${at('fill')} { background: rgba(255,255,255,.92) !important; border-radius: 99px; }
 ${at('bar')} { background: rgba(255,255,255,.18) !important; }
 ${at('bar')}::after { background: rgba(255,255,255,.92) !important; }
-${at('cover')} { background: transparent !important; border-radius: 14px; overflow: hidden; }
-${at('search')} { background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important; border-radius: 12px !important; }
+${at('cover')} { background: transparent !important; border-radius: calc(14px * var(--scs-k, 1)); overflow: hidden; }
+${at('search')} { background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important; border-radius: calc(12px * var(--scs-k, 1)) !important; }
 ${at('search')} input:not(#scs):not(#scs):not(#scs) { background: none !important; box-shadow: none !important; border-color: transparent !important; }
-${at('list')} img { border-radius: 12px; }`;
+${at('list')} img { border-radius: calc(12px * var(--scs-k, 1)); }`;
 };
