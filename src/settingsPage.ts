@@ -1,0 +1,253 @@
+import { ambient } from './ambient';
+import { every, later, observe } from './guard';
+import { classesOf } from './classes';
+import { opaque } from './flatten';
+import { getSettings, notify } from './settings';
+import { currentPath } from './steam';
+
+/** Steam's Settings: its rows as cards in the background colour's own shades, and nothing see-through while it is open. */
+const CARD = 'data-scs-card';
+const PAGE = 'data-scs-settings';
+const LIST = 'data-scs-setlist'; // the list of pages at the side: "card", or "clear" for what lies behind it
+const TONE = 'data-scs-tone'; // the large surfaces: all in the page's own colour, or without one
+const NOTOP = 'data-scs-notop'; // Steam's top line is out of the way
+const FLOAT = 'data-scs-setfloat'; // that card floats, clear of the edges and of the button hints
+const ROW = 'data-scs-setrow'; // a page in that list; "on" is the one that is open
+const FLOATS = ['--scs-setmove', '--scs-setsize', '--scs-setclip', '--scs-setfoot', '--scs-setend'];
+const SEP = 'data-scs-sep'; // lines between the pages in that list
+const ADDRESS = 'data-scs-address'; // the line with the address in Steam's store
+/** Set while Settings opens from the button on Home. */
+export const REVEAL = 'data-scs-reveal';
+
+/** Settings, and a game's Properties: Steam builds both with the same list at the side. */
+const listed = (at: string) => at.startsWith('/settings') || /^\/app\/\d+\/properties/.test(at);
+
+const opened = new Set<Document>(); // where Settings, or a game's Properties, is open
+export const settingsOpen = () => opened.size > 0;
+
+export function watchSettingsPage(doc: Document): () => void {
+  const win = doc.defaultView as any;
+  let open = false; // Settings itself, or a game's Properties
+  let styled = false; // that, or another page made of the same rows
+  const land = (card: HTMLElement) => { card.removeAttribute(FLOAT); FLOATS.forEach((v) => card.style.removeProperty(v)); };
+  /**
+   * The list as a card that floats. Its place follows from Steam's box and the button hints alone, never from the rows that happen
+   * to be in sight, so it stands still while you move through it. Steam's box keeps its size: it is moved, scaled and clipped.
+   */
+  const float = (card: HTMLElement, h: number) => {
+    const u = h / 720, edge = 24 * u, wide = card.offsetWidth, high = card.offsetHeight;
+    const s = win.getComputedStyle(card);
+    // Where the layout puts it, not where it is drawn: Steam slides the whole page in, and the card itself is moved from here.
+    let left = 0, top = 0;
+    for (let x: HTMLElement | null = card; x; x = x.offsetParent as HTMLElement | null) { left += x.offsetLeft; top += x.offsetTop; }
+    if (Math.abs(left) > 4 * u || Math.abs(top) > 4 * u || wide < 100 || high < h * 0.85) return land(card); // built in another way: left as it is
+    const foot = Array.from(doc.querySelectorAll(`:is(#Footer, ${classesOf('bars')?.('Footer') ?? '#Footer'})`)).map((x) => x.getBoundingClientRect()).find((x) => x.height > 4 && x.bottom > h * 0.95);
+    const end = Math.min(h - edge, (foot?.top ?? h) - 8 * u);
+    // All of the part that scrolls stays in sight, or a selected row could end up behind the edge.
+    const inner = Array.from(card.querySelectorAll<HTMLElement>('div')).find((x) => x.offsetHeight > h * 0.3 && /auto|scroll/.test(win.getComputedStyle(x).overflowY));
+    const least = inner ? Math.min(high, high - (parseFloat(s.paddingBottom) || 0)) : high;
+    const size = Math.min((wide - edge) / wide, (end - edge) / least);
+    const at = Math.max(edge, Math.min(60 * u, end - least * size));
+    const to = Math.min(high, (end - at) / size);
+    const n = (x: number) => String(Math.round(x * 1000) / 1000);
+    const values = [`${n(edge - left)}px ${n(at - top)}px`, n(size), `inset(0px 0px ${n(high - to)}px 0px round var(--scs-corner))`, `${n(high - to)}px`, `${n(at + to * size)}px`];
+    FLOATS.forEach((v, i) => { if (card.style.getPropertyValue(v) !== values[i]) card.style.setProperty(v, values[i]); });
+    if (!card.hasAttribute(FLOAT)) card.setAttribute(FLOAT, '');
+  };
+  /** The pages in the list. The open one is the only one with a class of its own; failing that, the address tells. */
+  const pages = (card: Element, h: number) => {
+    const rows = Array.from(card.querySelectorAll('.Focusable, [role="tab"]')).filter((x) => (x.querySelector('svg') || x.matches('[role="tab"]')) && !x.querySelector('.Focusable, [role="tab"]') && x.getBoundingClientRect().height < h * 0.13);
+    const names = (x: Element) => Array.from(x.classList).filter((c) => !/^gpfocus/.test(c));
+    const often = new Map<string, number>();
+    rows.forEach((x) => names(x).forEach((c) => often.set(c, (often.get(c) ?? 0) + 1)));
+    const own = rows.filter((x) => names(x).some((c) => often.get(c) === 1));
+    const on = rows.length > 2 && own.length === 1 ? own[0] : rows.find((x) => x.id.endsWith(currentPath(doc)));
+    rows.forEach((x) => { const v = x === on ? 'on' : ''; if (x.getAttribute(ROW) !== v) x.setAttribute(ROW, v); });
+  };
+  let watched: Element | null = null;
+  const turned = observe(win, 'settings', () => { if (open && watched?.isConnected) pages(watched, win.innerHeight); });
+  /** Steam puts the list of pages on a rounded card, and that on a darker, square column. One surface is enough. */
+  const side = (w: number, h: number) => {
+    const filled = (el: Element) => { const s = win.getComputedStyle(el); return !s.backgroundImage.includes('url(') && (opaque(s.backgroundColor) || s.backgroundImage.includes('gradient')); };
+    const columns = Array.from(doc.body.querySelectorAll('div')).filter((el) => {
+      if (el.closest('#header, #Footer, [data-scs-dialog], [data-scs-menu], [data-scs-quick], .scs-home, .scs-layer')) return false;
+      const b = el.getBoundingClientRect();
+      return b.left < w * 0.12 && b.width > w * 0.12 && b.width < w * 0.45 && b.height > h * 0.45 && (el.querySelectorAll('svg').length >= 4 || el.querySelectorAll('[role="tab"]').length >= 2) && (el.hasAttribute(LIST) || filled(el));
+    });
+    if (!columns.length) return;
+    const card = columns[columns.length - 1]; // the innermost
+    doc.querySelectorAll(`[${LIST}]`).forEach((el) => { if (!columns.includes(el as HTMLDivElement)) el.removeAttribute(LIST); });
+    card.querySelectorAll('div, hr').forEach((x) => { if (!x.firstElementChild && !x.textContent && !x.closest('svg')) { const b = x.getBoundingClientRect(); if (b.height > 0 && b.height <= 4 && b.width > w * 0.08) x.setAttribute(SEP, ''); } });
+    columns.forEach((el) => { const v = el === card ? 'card' : el.contains(card) ? 'clear' : ''; if (v && el.getAttribute(LIST) !== v) el.setAttribute(LIST, v); });
+    doc.querySelectorAll<HTMLElement>(`[${FLOAT}]`).forEach((el) => { if (el !== card) land(el); });
+    float(card, h);
+    pages(card, h);
+    if (watched !== card) { watched = card; turned.disconnect(); turned.observe(card, { subtree: true, attributes: true, attributeFilter: ['class'] }); }
+  };
+  /**
+   * One tone for the whole page. Steam builds it from several large surfaces in different shades, some of them over an even darker one,
+   * so none of them is taken away: they all get the same colour. Fades and veils, which let things through, lose theirs.
+   */
+  const even = (w: number, h: number) => {
+    const fill = (el: Element, part?: string) => {
+      const s = win.getComputedStyle(el, part);
+      if (part && s.content === 'none') return 0;
+      if (s.backgroundImage.includes('url(')) return -1; // a picture
+      if (s.backgroundImage !== 'none') return 0.5;
+      const n = (s.backgroundColor.match(/[\d.]+/g) ?? []).map(Number);
+      return n.length < 3 ? 0 : n[3] ?? 1;
+    };
+    Array.from(doc.body.querySelectorAll('div, section, main')).slice(0, 2500).forEach((el) => {
+      if (el.hasAttribute(TONE) || el.hasAttribute(CARD) || el.getAttribute(LIST) === 'card' || el.closest(`#header, #Footer, .ModalOverlayContent, .BasicUIContextMenu, button, .DialogButton, [data-scs-dialog], [data-scs-menu], [data-scs-quick], .scs-home, .scs-layer, .scs-curtain, [${CARD}], [${LIST}="card"]`)) return;
+      const b = el.getBoundingClientRect();
+      if (b.width < w * 0.12 || b.height < h * 0.3 && b.width < w * 0.9 || b.height < 20) return;
+      const own = fill(el), more = Math.max(fill(el, '::before'), fill(el, '::after'));
+      if (own < 0 || more < 0) return;
+      const lines = win.getComputedStyle(el), line = b.height > h * 0.3 && [lines.borderLeftWidth, lines.borderRightWidth, lines.borderTopWidth].some((x: string) => parseFloat(x) > 0);
+      const holds = b.width > w * 0.9 && b.height > h * 0.6 && !!el.querySelector(`[${LIST}="card"]`);
+      if (own > 0.05 || more > 0.05 || line || holds) el.setAttribute(TONE, own > 0.6 || holds ? 'page' : 'none');
+    });
+  };
+  const look = () => {
+    if (!styled) return;
+    const field = classesOf('dialog')?.('Field') ?? '.scs-none';
+    const { innerWidth: w, innerHeight: h } = win;
+    if (open) { side(w, h); even(w, h); }
+    const least = open ? 0.3 : 0.2;
+    Array.from(doc.body.querySelectorAll(`div, section, ${field}`)).slice(0, 2500).forEach((el) => {
+      if (el.hasAttribute(CARD) || el.classList.contains('gpfocus') || el.closest('#header, #Footer, button, .DialogButton, [data-scs-dialog], [data-scs-menu], [data-scs-quick], .scs-home')) return;
+      if (el.parentElement?.closest(`[${CARD}]`)) return;
+      const box = el.getBoundingClientRect();
+      if (box.width < w * least || box.width > w * 0.9 || box.height < 28 || box.height > h * 0.45) return;
+      const s = win.getComputedStyle(el);
+      if (s.backgroundImage.includes('url(') || !(opaque(s.backgroundColor) || s.backgroundImage.includes('gradient'))) return;
+      const [r = 0, g = 0, b = 0] = (s.backgroundColor.match(/[\d.]+/g) ?? []).map(Number);
+      // Rows, and Steam's dark blues and greys; a banner or picture in another colour is left as it is.
+      if (el.matches(field) || (b >= r && b >= g && b < (r < 110 ? 200 : 130)) || s.backgroundImage.includes('gradient')) el.setAttribute(CARD, '');
+    });
+  };
+  const unmark = () => {
+    turned.disconnect(); watched = null;
+    doc.querySelectorAll<HTMLElement>(`[${FLOAT}]`).forEach(land);
+    doc.querySelectorAll(`[${CARD}], [${LIST}], [${TONE}], [${SEP}], [${ROW}]`).forEach((el) => [CARD, LIST, TONE, SEP, ROW].forEach((a) => el.removeAttribute(a)));
+  };
+  let timer = 0;
+  const soon = () => { if (!timer) timer = later(win, 'settings', () => { timer = 0; look(); }, 60); };
+  let ran = 0;
+  const observer = observe(win, 'settings', () => {
+    // Built anew: in its place before it is drawn for the first time.
+    if (listed(currentPath(doc)) && Date.now() - ran > 12 && !doc.querySelector(`[${LIST}="card"]`)) { if (!open) path(); else side(win.innerWidth, win.innerHeight); ran = Date.now(); }
+    soon();
+  });
+  observer.observe(doc.body, { childList: true, subtree: true });
+  win.addEventListener('resize', soon);
+  /** In the store Steam also writes the address at the top. It goes too, but only for Steam's own sites: elsewhere it matters where you are. */
+  const address = () => {
+    const old = doc.querySelector(`[${ADDRESS}]`), h = win.innerHeight;
+    let row: Element | null = null;
+    if (getSettings().hideTop) {
+      const line = Array.from(doc.body.querySelectorAll('div, span, input')).find((x) => {
+        return !x.firstElementChild && /^\s*(https:\/\/)?(store\.steampowered|steamcommunity|help\.steampowered)\.com(\/|\s*$)/.test((x as HTMLInputElement).value ?? x.textContent ?? '') && !x.closest('.scs-layer, #header') && x.getBoundingClientRect().top < h * 0.1 && x.getClientRects().length > 0;
+      });
+      for (let x: Element | null = line ?? null; x && x !== doc.body; x = x.parentElement) {
+        const b = x.getBoundingClientRect();
+        // Boxes without a height of their own can hold the whole page.
+        if (b.height < 8 || b.bottom > h * 0.13 || x.querySelector('iframe, webview, #header') || Array.from(x.querySelectorAll('*')).some((y) => y.getBoundingClientRect().bottom > h * 0.13)) break;
+        row = x;
+      }
+    }
+    if (old && old !== row) old.removeAttribute(ADDRESS);
+    row?.setAttribute(ADDRESS, '');
+  };
+  let known = { at: '', rows: false, until: 0 };
+  const path = () => {
+    const at = currentPath(doc), before = open;
+    open = listed(at);
+    if (open) opened.add(doc); else opened.delete(doc);
+    // Your profile and other pages of Steam's that are made of the same rows, under whatever name.
+    // The profile is known by its address: after a cold start Steam may take long to bring it.
+    if (at !== known.at) known = { at, rows: /^\/account\/?$/.test(at), until: Date.now() + 15000 };
+    if (!known.rows && Date.now() < known.until && getSettings().liquid && !/^\/(library|media|steamweb|search|settings|scarlett|app|routes)|^\/?$/.test(at)) {
+      const field = classesOf('dialog')?.('Field');
+      if (field) known.rows = Array.from(doc.body.querySelectorAll(field)).filter((x) => !x.closest('[data-scs-dialog], [data-scs-menu], [data-scs-quick], .scs-layer') && x.getBoundingClientRect().width > win.innerWidth * 0.4).length >= 3;
+    }
+    const now = open || known.rows || /\/controllerconfigurator\/main/.test(at);
+    doc.documentElement.toggleAttribute(NOTOP, getSettings().hideTop); // everywhere: the Scarlett bar has all of it
+    address();
+    if (now === styled && open === before) return;
+    styled = now;
+    doc.documentElement.toggleAttribute(PAGE, now);
+    if (!now) doc.documentElement.removeAttribute(REVEAL);
+    // From Settings straight to your profile: what was marked belongs to a page that is gone, and the profile has a light of its own.
+    if (!now || (before && !open)) unmark();
+    if (now) look();
+    if (open !== before && getSettings().glass) notify();
+  };
+  const watch = every(window, 'settings', path, 250);
+  path();
+  return () => {
+    clearInterval(watch);
+    observer.disconnect();
+    win.clearTimeout(timer);
+    win.removeEventListener('resize', soon);
+    open = styled = false; opened.delete(doc);
+    doc.documentElement.removeAttribute(NOTOP);
+    doc.querySelector(`[${ADDRESS}]`)?.removeAttribute(ADDRESS);
+    doc.documentElement.removeAttribute(PAGE);
+    doc.documentElement.removeAttribute(REVEAL);
+    unmark();
+  };
+}
+
+export function settingsPageCss(header = '#header', footer = '#Footer'): string {
+  const on = `[${PAGE}]:not(#scs)`;
+  // Every large surface shows the same light, fixed to the screen, so where one ends and the next begins can't be seen.
+  const page = getSettings().liquid ? ambient('fixed') : 'rgb(var(--scs-page, 28 28 28))';
+  return `
+[${NOTOP}]:not(#scs):not(#scs) ${header}:not(#scs):not(:has(.gpfocus)) { opacity: 0 !important; pointer-events: none !important; }
+[${ADDRESS}]:not(#scs):not(#scs):not(:has(.gpfocus)):not(.gpfocus) { opacity: 0 !important; pointer-events: none !important; }
+${on} :is(#Footer, ${footer}):not(#scs):not(#scs) { background: transparent !important; box-shadow: none !important; border-color: transparent !important; }
+[${PAGE}] body { background: ${page} !important; }
+${on} [${TONE}="page"]:not(#scs) { background: ${page} !important; border-color: transparent !important; box-shadow: none !important; }
+/* Only the outermost one paints it: Steam moves the inner ones on a layer of their own, where the same light would sit elsewhere. */
+${getSettings().liquid ? `${on} [${TONE}="page"] [${TONE}="page"]:not(#scs) { background: transparent !important; }` : ''}
+${on} [${TONE}="none"]:not(#scs) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+${on} [${TONE}]:not(#scs)::before, ${on} [${TONE}]:not(#scs)::after { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+${on} [${CARD}]:not(#scs) { background: rgb(var(--scs-raised, 40 40 40)) !important; border-radius: 10px !important; box-shadow: none; }
+${on} [${CARD}]:is(.gpfocus, .gpfocuswithin):not(#scs) { background: rgb(var(--scs-focused, 58 58 58)) !important; }
+${on} [${CARD}].gpfocus:not(#scs) { box-shadow: inset 0 0 0 2px var(--scs-accent) !important; }
+${on} [${LIST}="clear"]:not(#scs):not(#scs) { background: ${page} !important; border-color: transparent !important; box-shadow: none !important; }
+${on} [${LIST}="clear"]:not(#scs):not(#scs)::before, ${on} [${LIST}="clear"]:not(#scs):not(#scs)::after { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+${on} [${LIST}="card"]:not(#scs):not(#scs) { background: rgb(var(--scs-raised, 40 40 40)) !important; border-radius: var(--scs-corner) !important; border-color: transparent !important; box-shadow: none !important; }
+${on} [${FLOAT}]:not(#scs):not(#scs):not(#scs):not(#scs) { background: transparent !important; box-shadow: none !important; isolation: isolate; transform-origin: 0 0 !important; translate: var(--scs-setmove) !important; scale: var(--scs-setsize) !important; clip-path: var(--scs-setclip) !important; }
+${on} [${FLOAT}]:not(#scs):not(#scs):not(#scs):not(#scs)::before { content: "" !important; display: block !important; position: absolute !important; inset: 0 0 var(--scs-setfoot) 0 !important; width: auto !important; height: auto !important; margin: 0 !important; z-index: -1 !important; pointer-events: none !important; opacity: 1 !important; border: 0 !important; border-radius: var(--scs-corner) !important; background: ${getSettings().liquid ? 'var(--scs-soft)' : 'rgb(var(--scs-raised, 40 40 40))'} !important; box-shadow: ${getSettings().liquid ? 'var(--scs-soft-rim)' : 'none'} !important; }
+${on} [${FLOAT}] > div:not(#scs) { background: transparent !important; scrollbar-width: none !important; }
+${on} [${ROW}]:not(#scs):not(#scs) { background: transparent !important; color: #fff !important; border-radius: 10px !important; clip-path: inset(1px 10px round 10px) !important; box-shadow: none !important; animation: none !important; }
+${on} [${ROW}]:not(#scs):not(#scs)::before, ${on} [${ROW}]:not(#scs):not(#scs)::after { background: transparent !important; box-shadow: none !important; animation: none !important; }
+${on} [${ROW}]:not(#scs):not(#scs) :is(div, span, svg) { color: inherit !important; opacity: 1 !important; }
+${on} [${ROW}="on"]:not(#scs):not(#scs) { background: rgba(255,255,255,.14) !important; }
+${on} [${ROW}].gpfocus:not(#scs):not(#scs):not(#scs) { background: var(--scs-select) !important; color: var(--scs-on-select) !important; }
+${getSettings().liquid ? `${on} [${ROW}].gpfocus:not(#scs):not(#scs):not(#scs) { position: relative; }
+${on} [${ROW}].gpfocus:not(#scs):not(#scs):not(#scs)::after { content: "" !important; display: block !important; position: absolute !important; inset: 1px 10px 1px 8px !important; width: auto !important; height: auto !important; margin: 0 !important; opacity: 1 !important; transform: none !important; pointer-events: none; border-radius: 10px !important; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.75) !important; }` : ''}
+${on} .DialogButton:not(#scs) { border-radius: 8px !important; }
+${on} .DialogButton:not(.gpfocus):not(#scs) { background: rgba(255,255,255,.12) !important; color: #fff !important; }
+${getSettings().liquid ? `${on} [${CARD}]:not(#scs):not(#scs) { background: transparent !important; box-shadow: none !important; border-radius: 16px !important; border-color: transparent !important; }
+${on} [${CARD}]:is(.gpfocus, .gpfocuswithin):not(#scs):not(#scs) { background: var(--scs-select) !important; box-shadow: var(--scs-select-rim) !important; }
+${on} [${CARD}]:not(#scs)::before, ${on} [${CARD}]:not(#scs)::after { border-color: transparent !important; box-shadow: none !important; }
+${on} [${LIST}="card"]:not(#scs):not(#scs):not(#scs) { background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important; }
+${on} [${SEP}]:not(#scs) { visibility: hidden !important; }
+${on} :is(.DialogButton, button.DialogButton):not(#scs):not(#scs) { border-radius: 12px !important; border-color: transparent !important; }
+${on} .DialogButton:not(.gpfocus):not(#scs):not(#scs) { background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important; }
+/* What Steam kept from its desktop windows, such as on the page of notifications: a few choices side by side, and lists that open. */
+${on} [role="radiogroup"] > [role="radio"]:not(#scs):not(#scs), ${on} [role="combobox"]:not(#scs):not(#scs) { background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important; border-color: transparent !important; border-radius: 12px !important; color: #fff !important; text-shadow: none !important; overflow: hidden; }
+${on} [role="radiogroup"] > [role="radio"]:not(#scs):not(#scs)::before, ${on} [role="radiogroup"] > [role="radio"]:not(#scs):not(#scs)::after { background: none !important; box-shadow: none !important; }
+${on} [role="radiogroup"] > [role="radio"][aria-checked="true"]:not(#scs):not(#scs) { background: rgba(255,255,255,.92) !important; color: #15171f !important; }
+${on} :is([role="radiogroup"] > [role="radio"], [role="combobox"]):is(.gpfocus, .gpfocuswithin):not(#scs):not(#scs):not(#scs) { box-shadow: var(--scs-select-rim), 0 0 0 2px #fff !important; }
+${on} [role="listbox"]:not(#scs):not(#scs) { box-sizing: border-box; padding: 6px !important; background: var(--scs-sheen,) rgb(var(--scs-page, 28 28 28) / .86) !important; backdrop-filter: var(--scs-blur); border: 0 !important; border-radius: 18px !important; box-shadow: var(--scs-rim) !important; }
+${on} [role="listbox"] [role="option"]:not(#scs):not(#scs) { background: transparent !important; border-radius: 12px !important; color: #fff !important; }
+${on} [role="listbox"] [role="option"]:not(#scs):not(#scs) span { color: #fff !important; }
+${on} [role="listbox"] [role="option"]:is([data-focused="true"], .gpfocus):not(#scs):not(#scs) { background: var(--scs-select) !important; box-shadow: var(--scs-select-rim) !important; }
+${on} [role="listbox"] [role="checkbox"]:not(#scs):not(#scs), ${on} [role="listbox"] [role="checkbox"]:not(#scs):not(#scs) > div { background: transparent !important; border: 0 !important; border-radius: 6px !important; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.6) !important; }
+${on} [role="listbox"] [role="checkbox"][aria-checked="true"]:not(#scs):not(#scs) { background: #fff !important; } ${on} [role="listbox"] [role="checkbox"][aria-checked="true"]:not(#scs):not(#scs) * { color: #15171f !important; }` : ''}
+`;
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Scarlett Shell",
+  "author": "Unofficial (after Scarlett by Eltarras)",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["home", "theme"],
+    "description": "Scarlett-style Home screen and menus for Game Mode. Unofficial.",
+    "image": ""
+  }
+}
