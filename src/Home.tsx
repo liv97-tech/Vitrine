@@ -12,6 +12,8 @@ import { openOptions } from './Options';
 import { usePlaces } from './coverPlace';
 import { tintFor } from './coverTint';
 import { Picture } from './Picture';
+import { Spot } from './heroPlace';
+import { spotSoon, spotStyle, useSpots } from './heroSpot';
 import { useMoments, forget, want } from './moments';
 import { useRowMotion } from './rowMotion';
 import { getSettings, useSettings } from './settings';
@@ -23,10 +25,10 @@ import { shapeAbove, shapeOf } from './tiles';
 import { Title } from './Title';
 
 
-interface Layer { key: number; id: number; hero: Hero | null }
+interface Layer { key: number; id: number; hero: Hero | null; spot?: Spot | null }
 
 /** Each new picture fades in over the old one, which only goes away once it is fully covered. */
-function Backdrop({ game }: { game: Game }) {
+function Backdrop({ game, clear }: { game: Game; clear: string }) {
   const next = useRef(0);
   const moved = useRef(0);
   const [layers, setLayers] = useState<Layer[]>([]);
@@ -34,18 +36,19 @@ function Backdrop({ game }: { game: Game }) {
     let gone = false;
     const timers: ReturnType<typeof setTimeout>[] = [];
     const later = (f: () => void, ms: number) => timers.push(setTimeout(f, ms));
-    const show = (hero: Hero | null) => setLayers((l) => {
+    const show = (hero: Hero | null, spot?: Spot | null) => setLayers((l) => {
       const top = l[l.length - 1];
-      return top && top.id === game.appid && top.hero?.url === hero?.url ? l : [...l.slice(-3), { key: next.current++, id: game.appid, hero }];
+      return top && top.id === game.appid && top.hero?.url === hero?.url && top.spot?.zoom === spot?.zoom && top.spot?.side === spot?.side ? l : [...l.slice(-3), { key: next.current++, id: game.appid, hero, spot }];
     });
     // Asked for afresh each time: Steam may only learn where a game's artwork is some seconds after Home opens.
     const look = async (retries: number) => {
       let answered = false;
       later(() => { if (!answered && retries === 2) show(null); }, 900); // slow network: don't sit on the last game's picture
       const hero = await heroFor(game);
+      const spot = hero && !hero.soft ? await spotSoon(hero.url) : null;
       answered = true;
       if (gone) return;
-      if (hero || retries === 2) show(hero);
+      if (hero || retries === 2) show(hero, spot);
       if ((!hero || hero.soft) && retries) later(() => look(retries - 1), 4000);
     };
     // At once for a single step; while you run along the row, artwork you only pass over is left out.
@@ -53,12 +56,12 @@ function Backdrop({ game }: { game: Game }) {
     moved.current = now;
     if (running) later(() => look(2), 110); else look(2);
     return () => { gone = true; timers.forEach(clearTimeout); };
-  }, [game.appid]);
+  }, [game.appid, clear]);
   const covered = (key: number) => setTimeout(() => setLayers((l) => l.filter((x) => x.key >= key)), 320);
   return (
     <div className="scs-backdrop">
       {layers.map((l) => (l.hero
-        ? <Picture key={l.key} className={`scs-hero${l.hero.soft ? ' scs-soft' : ''}`} sources={[l.hero.url]} onReady={() => { covered(l.key); lookAhead(); }} />
+        ? <Picture key={l.key} className={`scs-hero${l.hero.soft ? ' scs-soft' : ''}`} style={spotStyle(l.spot)} sources={[l.hero.url]} onReady={() => { covered(l.key); lookAhead(); }} />
         : <div key={l.key} className="scs-hero scs-plain" onAnimationEnd={() => covered(l.key)} />))}
       <div className="scs-shade" />
     </div>
@@ -82,10 +85,12 @@ function Home() {
   const above = settings.homeLayout === 'top';
   const shape = useMemo(() => (above ? shapeAbove(settings.tileSize) : shapeOf(settings.tileStyle, settings.tileSize)), [above, settings.tileStyle, settings.tileSize]);
   const placed = usePlaces(games, shape.rest);
+  useSpots(games, above && settings.heroCrop);
   const moments = useMoments();
-  // Only a game that is running gets the large tile and its picture; the picture goes when the game is closed.
-  const large = useMemo(() => new Set(settings.moments ? games.flatMap((g, i) => (running.includes(g.appid) ? [i] : [])) : []), [games, running, settings.moments]);
-  useEffect(() => { (async () => { await forget(running); if (settings.moments) for (const id of running) await want(id); })(); }, [running, settings.moments]);
+  // Only a game that is running gets the large tile and its picture; the picture goes when the game is closed. With the games above it stays a square: A and X do it.
+  const grows = settings.moments && !above;
+  const large = useMemo(() => new Set(grows ? games.flatMap((g, i) => (running.includes(g.appid) ? [i] : [])) : []), [games, running, grows]);
+  useEffect(() => { (async () => { await forget(running); if (grows) for (const id of running) await want(id); })(); }, [running, grows]);
   const live0 = !!game && running.includes(game.appid);
   useEffect(() => setEnding(false), [game?.appid, live0]);
   const shots = useMemo(() => new Set([...large].filter((i) => !!moments.get(games[i]?.appid)?.src)), [large, games, moments]);
@@ -120,7 +125,7 @@ function Home() {
     <Focusable className={`scs-home RecentGamesContainer${settings.glow ? ' scs-glow' : ''}${settings.heroZoom ? ' scs-zoom' : ''}${running.length ? ' scs-busy' : ''}${open ? ' scs-hubbed' : ''}${above ? ' scs-above' : ''}${still(settings.animations)}`} flow-children="column"
       navEntryPreferPosition={NavEntryPositionPreferences.PREFERRED_CHILD} onButtonDown={onBumper as any}>
       <style>{homeCss + topBarCss + hubCss}</style>
-      <Backdrop game={game} />
+      <Backdrop game={game} clear={`${above && settings.heroCrop} ${settings.tileSize}`} />
       {(!open || above) && <TopBar />}
       {(open || going) && <Hub key={`${(open ? game : going!).appid} ${times}`} game={open ? game : going!} running={running.includes((open ? game : going!).appid)} logos={settings.logos} above={above} leaving={!open} onClose={fromHub} />}
       <div className={`scs-info${settings.minimal ? ' scs-min' : ''}`}>

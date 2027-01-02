@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { CSSProperties, useEffect, useRef, useState } from 'react';
 
-interface Props { sources: string[]; className?: string; onNone?: () => void; onReady?: () => void; lazy?: boolean }
+interface Props { sources: string[]; className?: string; onNone?: () => void; onReady?: () => void; lazy?: boolean; style?: CSSProperties }
 
 /** An image that works down a list of addresses until one loads. It gets `scs-ready` once it can be shown without a pop. */
-export function Picture({ sources, className = '', onNone, onReady, lazy }: Props) {
+export function Picture({ sources, className = '', onNone, onReady, lazy, style }: Props) {
   const key = sources.join('|');
   const [i, setI] = useState(0);
   const [ready, setReady] = useState('');
@@ -17,7 +17,7 @@ export function Picture({ sources, className = '', onNone, onReady, lazy }: Prop
     // Decoding a large picture first keeps the fade from stuttering on its opening frames.
     (img.decode?.() ?? Promise.resolve()).then(show, show);
   };
-  return <img className={`${className}${ready === src ? ' scs-ready' : ''}`} src={src} alt="" draggable={false} loading={lazy ? 'lazy' : undefined}
+  return <img className={`${className}${ready === src ? ' scs-ready' : ''}`} src={src} style={style} alt="" draggable={false} loading={lazy ? 'lazy' : undefined}
     onLoad={(e) => loaded(e.currentTarget)} onError={() => setI((n) => n + 1)} />;
 }
 

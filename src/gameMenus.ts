@@ -132,6 +132,12 @@ export function watchGameMenus(doc: Document): () => void {
     if (Math.abs(top - inner) > 2) rows[0].style.setProperty('margin-top', `${parseFloat((doc.defaultView ?? window).getComputedStyle(rows[0]).marginTop) + inner - top}px`, 'important');
     if (Math.abs(top - inner) > 2 || Math.abs(bottom - inner) > 2) {
       contents.style.setProperty('justify-content', 'flex-start', 'important');
+      // By the last row's own space if that will do: a fixed height squeezes the rows together when Steam adds some a moment later, such as the chats to share to.
+      const last = rows[rows.length - 1], over = gaps()[1] - inner, had = last.style.getPropertyValue('margin-bottom');
+      if (Math.abs(over) > 2) {
+        last.style.setProperty('margin-bottom', `${parseFloat((doc.defaultView ?? window).getComputedStyle(last).marginBottom) - over}px`, 'important');
+        if (Math.abs(gaps()[1] - inner) > 2) { if (had) last.style.setProperty('margin-bottom', had); else last.style.removeProperty('margin-bottom'); }
+      }
       const extra = gaps()[1] - inner;
       if (Math.abs(extra) > 2) contents.style.setProperty('height', `${contents.offsetHeight - extra}px`, 'important');
     }
@@ -258,7 +264,7 @@ ${box} ${c('contextMenuContents')} { scrollbar-width: none; scrollbar-gutter: au
 ${box} ${c('contextMenuContents')}::-webkit-scrollbar { display: none; }
 ${box} ${c('contextMenuContents')}::before, ${box} ${c('contextMenuContents')}::after { display: none !important; }
 ${box} ${c('contextMenuContents')} > div:not(${c('contextMenuItem')}):has(${c('contextMenuItem')}) { margin: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; }
-${other} { background: transparent !important; color: #fff !important; border: 0 !important; border-radius: calc(8px * var(--scs-k, 1)) !important; box-shadow: none !important;
+${other} { background: transparent !important; color: #fff !important; border: 0 !important; border-radius: max(calc(8px * var(--scs-k, 1)), calc(var(--scs-corner, 14px) - 9px)) !important; box-shadow: none !important;
   text-shadow: none !important; animation: none !important; }
 ${other}::after { display: none !important; }
 ${other} * { color: inherit !important; text-shadow: none !important; }

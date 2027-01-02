@@ -88,7 +88,7 @@ ${getSettings().liquid ? `/* The page behind it stays in sight, only dimmed. */
 .ModalOverlayBackground:not(#scs):not(#scs):has(+ .ModalOverlayContent [${DIALOG}]) { background: rgba(6,7,12,.42) !important; }` : ''}
 /* A list to choose from: Steam's box around it cuts off a shadow in a square. */
 [${DIALOG}][role="listbox"]:not(#scs):not(#scs), .BasicUIContextMenu [${DIALOG}]:not(#scs):not(#scs) { box-shadow: var(--scs-rim) !important; filter: none !important; }
-[${DIALOG}]:not(#scs):not(#scs) .contextMenuItem { border-radius: calc(16px * var(--scs-k, 1)) !important; }
+[${DIALOG}]:not(#scs):not(#scs) .contextMenuItem { border-radius: max(calc(16px * var(--scs-k, 1)), calc(var(--scs-corner, 16px) - 9px)) !important; } /* the same bend as the window around it, 9 px further in */
 [${DIALOG}]:not(#scs):not(#scs) [data-scs-flat~="own"] { background: transparent !important; }
 ${button}:not(.gpfocus) { background: rgba(255,255,255,.12) !important; color: #fff !important; }
 ${button} { border-radius: calc(12px * var(--scs-k, 1)) !important; }

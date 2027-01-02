@@ -1,3 +1,4 @@
+import { knownSpot, spotStyle } from './heroSpot';
 import { SteamSpinner } from '@decky/ui';
 import { CSSProperties, Component, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Curtain, drop, setPage, useCurtain, watchGames } from './curtain';
@@ -53,7 +54,7 @@ function Cover({ curtain }: { curtain: Curtain }) {
   return (
     <div ref={ref} className={`scs-curtain${curtain.instant ? ' scs-now' : ''}${curtain.loading ? ' scs-loads' : ''}${curtain.leaving ? ' scs-leaving' : ''}${still(animations)}`}>
       <style>{curtainCss}</style>
-      {curtain.hero && <img className="scs-cover" src={curtain.hero} alt="" draggable={false} />}
+      {curtain.hero && <img className="scs-cover" style={spotStyle(knownSpot(curtain.hero))} src={curtain.hero} alt="" draggable={false} />}
       {curtain.logo ? (
         <div className="scs-intro">
           <div className="scs-intro-logo" style={{ '--logo': `url("${curtain.logo.replace(/["\\\n]/g, encodeURIComponent)}")` } as CSSProperties}>

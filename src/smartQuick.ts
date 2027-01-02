@@ -1,4 +1,5 @@
 import { report } from './report';
+import { quickShown } from './quickIcons';
 import { getSettings } from './settings';
 import { runningIds } from './steam';
 
@@ -17,7 +18,7 @@ export function quickPage(store: any, args: any[]) {
   if (Number(args[0]) !== QUICK || args.length > 1) return;
   if (Number(store.GetOpenSideMenu?.()) === QUICK) { closedAt = Date.now(); return; }
   if (!getSettings().quickSmart || typeof store.SetQuickAccessTab !== 'function') return;
-  const now = unseen(), fresh = now > known, game = runningIds().length > 0;
+  const now = unseen(), fresh = now > known && quickShown(NOTIFICATIONS), game = runningIds().length > 0 && quickShown(PERFORMANCE);
   known = now;
   const same = game === playing && Date.now() - closedAt < AGAIN;
   playing = game;

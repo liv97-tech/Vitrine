@@ -5,6 +5,7 @@ import { PageSwitch } from './PageSwitch';
 import { DOWNLOADS, LIBRARY, STEAMS_DOWNLOADS, plainNow } from './pages';
 import { restoreBrightness } from './Brightness';
 import { hookInstalls } from './InstallWindow';
+import { hookQuickIcons } from './quickNative';
 import { hookQuickAccess } from './QuickGames';
 import { endQuick } from './quickCard';
 import { unbrighten } from './quickPanes';
@@ -59,6 +60,7 @@ export default definePlugin(() => {
   routerHook.addGlobalComponent(HOST, Host);
   const silence = hookSounds();
   const unhook = hookQuickAccess();
+  const steamsIcons = hookQuickIcons();
   if (getSettings().quickBright) restoreBrightness();
   const unlit = hookLights();
   const plain = hookLook();
@@ -78,7 +80,7 @@ export default definePlugin(() => {
     onDismount() {
       settled();
       silence();
-      unhook(); endQuick(); unbrighten(); noInstalls(); unlit(); plain();
+      steamsIcons(); unhook(); endQuick(); unbrighten(); noInstalls(); unlit(); plain();
       letGo();
       forget(); thaw(); noUpdates(); noPower();
       routerHook.removePatch(HOME, patch);

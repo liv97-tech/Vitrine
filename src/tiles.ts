@@ -23,12 +23,11 @@ const MOMENT: Size = [512, 288];
 /** The same without such a picture: the shape of the wide artwork, so that it fills the tile with nothing cut off. */
 const WHOLE: Size = [512, 239];
 
-/** Small squares, for the row above the artwork. Only a running game opens wide there, just large enough for Resume and Close. */
+/** Small squares, for the row above the artwork. The selected one is a bigger square, running or not. */
 const ABOVE: Style = { label: '', rest: [90, 90], open: [134, 134], picture: 'cover' };
 export function shapeAbove(percent: number): Shape {
-  const by = (TILE_SIZES.includes(percent) ? percent : 100) / 100, m = Math.min(by, 1.15);
-  const scale = ([w, h]: Size, k = by): Size => [w * k, h * k];
-  return { rest: scale(ABOVE.rest), open: scale(ABOVE.open), large: scale([288, 162], Math.max(m, 1)), whole: scale([288, 134], Math.max(m, 1)), picture: ABOVE.picture };
+  const by = (TILE_SIZES.includes(percent) ? percent : 100) / 100, open: Size = [ABOVE.open[0] * by, ABOVE.open[1] * by];
+  return { rest: [ABOVE.rest[0] * by, ABOVE.rest[1] * by], open, large: open, whole: open, picture: ABOVE.picture };
 }
 
 /** Falls back to Scarlett's standard for anything saved that is no longer known. */

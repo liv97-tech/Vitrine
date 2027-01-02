@@ -43,6 +43,7 @@ export interface Settings {
   powerButton: boolean;
   settingsButton: boolean;
   heroZoom: boolean;
+  heroCrop: boolean; // with the games above, the large picture comes closer where they would hide a head
   /** The slow movements on Home go on without anyone at the controller. */
   keepMoving: boolean;
   power: 'auto' | 'full' | 'save'; // whether the plugin holds back by itself (power.ts)
@@ -92,6 +93,8 @@ export interface Settings {
   tabStrip: boolean;
   /** Pages left out of that row, by name. */
   tabsHidden: string[];
+  /** Steam's pages without an icon in Quick Access, by Steam's numbers. */
+  quickHidden: string[];
   /** This plugin's pages instead of Steam's. */
   ownLibrary: boolean;
   ownDownloads: boolean;
@@ -119,7 +122,7 @@ export interface Settings {
 }
 
 const KEY = 'scarlett-shell';
-const defaults: Settings = { coverTint: true, keepMoving: false, power: 'auto', updates: true, quickClean: true, look: true, font: true, lights: true, lightsOn: true, lightsMode: 'game', lightsColour: '#FFE2BD', lightsLevel: 70, lightsCount: 0, hub: true, sgdb: true, quickBright: true, quickGpu: true, letters: true, glassKeys: true, cloudNote: true, welcome: true, homeRise: true, installWindow: true, clockScreen: true, clockAfter: 5, quickSmart: true, intro: true, pulse: true, pauseLive: true, goMiddle: false, moments: true, quickFrost: true, liveGlass: 20, pauseFrame: true, gamePage: true, hideTop: true, glassFooter: true, pure: true, liquid: true, gameGlass: -1, pauseGlass: -1, home: true, glow: true, menus: true, steamMenu: true, animations: true, curtain: true, returnHome: true, homeLayout: 'classic', tileStyle: 'square', tileSize: 100, logos: true, minimal: false, tileOpens: 'play', accent: '#4CC2FF', highlight: '#FFFFFF', background: 'charcoal', barHome: 100, barElsewhere: 0, topBar: true, powerButton: true, settingsButton: true, heroZoom: true, floatQuick: true, quickTiles: true, quickTabs: 'top', quickGames: false, quickDownload: true, quickAdaptive: true, floatMenu: true, oneBar: true, barHide: 10, homeButton: true, barClear: 20, gameBar: true, tabStrip: false, tabsHidden: [], ownLibrary: true, ownDownloads: true, librarySort: 'recent', libraryColumns: 6, sounds: 'soft', soundVolume: 60, volumePopup: true, games: 15, corner: 24, glass: 20 };
+const defaults: Settings = { quickHidden: [], heroCrop: true, coverTint: true, keepMoving: false, power: 'auto', updates: true, quickClean: true, look: true, font: true, lights: true, lightsOn: true, lightsMode: 'game', lightsColour: '#FFE2BD', lightsLevel: 70, lightsCount: 0, hub: true, sgdb: true, quickBright: true, quickGpu: true, letters: true, glassKeys: true, cloudNote: true, welcome: true, homeRise: true, installWindow: true, clockScreen: true, clockAfter: 5, quickSmart: true, intro: true, pulse: true, pauseLive: true, goMiddle: false, moments: true, quickFrost: true, liveGlass: 20, pauseFrame: true, gamePage: true, hideTop: true, glassFooter: true, pure: true, liquid: true, gameGlass: -1, pauseGlass: -1, home: true, glow: true, menus: true, steamMenu: true, animations: true, curtain: true, returnHome: true, homeLayout: 'classic', tileStyle: 'square', tileSize: 100, logos: true, minimal: false, tileOpens: 'play', accent: '#4CC2FF', highlight: '#FFFFFF', background: 'charcoal', barHome: 100, barElsewhere: 0, topBar: true, powerButton: true, settingsButton: true, heroZoom: true, floatQuick: true, quickTiles: true, quickTabs: 'top', quickGames: false, quickDownload: true, quickAdaptive: true, floatMenu: true, oneBar: true, barHide: 10, homeButton: true, barClear: 20, gameBar: true, tabStrip: false, tabsHidden: [], ownLibrary: true, ownDownloads: true, librarySort: 'recent', libraryColumns: 6, sounds: 'soft', soundVolume: 60, volumePopup: true, games: 15, corner: 24, glass: 20 };
 
 function load(): Settings {
   try {

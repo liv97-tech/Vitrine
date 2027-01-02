@@ -1,8 +1,7 @@
+import { QUICK_PAGES } from './quickIcons';
 import { ButtonItem, DropdownItem, Field, Navigation, PanelSection, PanelSectionRow, SliderField, TextField, ToggleField } from '@decky/ui';
 import { ReactNode, createContext, useContext, useEffect, useRef, useState } from 'react';
-import { ColorRow } from './ColorRow';
 import { LightMode, MODES, useLights } from './lights';
-import { BACKGROUNDS } from './colors';
 import { PARTS, onParts, partsOff, turnOnAll } from './guard';
 import { Icon } from './Icon';
 import type { IconName } from './icons';
@@ -112,7 +111,6 @@ function Options() {
       <Group icon="palette" title="Look" scene="menu">
         <Toggle of="look" label="Same look everywhere" hint="Steam's own pages and menus in the same colours and shapes. This was the separate theme." />
         <Toggle of="font" label="Inter typeface" hint="In all of Steam, also on the desktop. Off is Steam's own." scene="home" />
-        <Row of="background" label="Background" hint="Tints Home below the picture, the library, Settings and menus. Charcoal is only the light of your game." scene="library"><ColorRow label="Background" value={s.background} choices={BACKGROUNDS} onChange={(background) => setSettings({ background })} /></Row>
         <Percent of="glass" label="See-through menus" hint="How much shows through menus and windows. The bar has its own, and Quick Access on Home follows the bar." max={80} />
         <Row of="corner" label="Round corners" hint="Windows, menus, tiles, buttons and the bar. 0 is square, 24 is how it was drawn. Above that only windows get rounder."><SliderField label="Round corners" value={s.corner} min={0} max={40} step={1} valueSuffix=" px" showValue onChange={(corner: number) => setSettings({ corner })} /></Row>
         <Toggle of="liquid" label="Bright edges" hint="A rim of light around the glass. Off is plainer: no rim, and flat pages in Settings and search." />
@@ -131,13 +129,14 @@ function Options() {
           <Choose of="games" label="Number of games" hint="How many of your last games are in the row." options={plain([5, 10, 15, 20, 30])} />
           <Toggle of="glow" label="Glow" hint="The selected game shines in its own colours." />
           {s.glow && (s.animations || guide) && <Toggle of="pulse" label="Glow breathes" hint="It slowly gets brighter and softer." />}
-          <Toggle of="moments" label="Large tile for the open game" hint="Shows where you stopped, with Resume and Close." />
-          {s.moments && <Toggle of="goMiddle" label="Its buttons in the middle" hint="Off puts Resume and Close at the bottom of the tile." />}
+          {(s.homeLayout !== 'top' || guide) && <Toggle of="moments" label="Large tile for the open game" hint="Shows where you stopped, with Resume and Close. For the classic layout." />}
+          {((s.moments && s.homeLayout !== 'top') || guide) && <Toggle of="goMiddle" label="Its buttons in the middle" hint="Off puts Resume and Close at the bottom of the tile. For the classic layout." />}
           <Heading>Buttons</Heading>
           <Toggle of="hub" label="Game hub" hint="Press down on a game: time played, achievements, screenshots and news." scene="hub" />
           <Choose of="tileOpens" label="A on a game" hint="What the A button does." options={[{ data: 'play', label: 'Plays it' }, { data: 'page', label: 'Opens its page' }]} />
           <Heading>Artwork</Heading>
           <Toggle of="logos" label="Game logos" hint="Off writes the name instead." />
+          {(s.homeLayout === 'top' || guide) && <Toggle of="heroCrop" label="Keep faces clear of the games" hint="The large picture comes a little closer where the games would hide what it is about. For the layout with the games on top." />}
           {(s.animations || guide) && <Toggle of="heroZoom" label="Slow zoom" hint="The large picture moves gently. It rests while a game runs." />}
           {(s.animations || guide) && <Toggle of="keepMoving" label="Keep zooming hero image" hint="The large picture and its glow also move when you don't touch anything. Off, they rest after 15 seconds, which uses much less power. It still rests when Power use finds a reason." scene="home" />}
           <Toggle of="minimal" label="Only logo and games" hint="Off adds Jump back in, and when you last played." />
@@ -198,6 +197,11 @@ function Options() {
         <Toggle of="quickFrost" label="Frosted" hint="Blurs the game behind the panel, as it was when you opened it." />
         {!s.quickFrost && <Percent of="liveGlass" label="See-through" hint="Less is easier to read on bright scenes." max={60} />}
         </>}
+        <Heading>Its icons</Heading>
+        {QUICK_PAGES.map(([id, name]) => (
+          <Row key={id} of={`quick-${id}`} label={name} hint="Shows or hides its icon in Quick Access. Quick Settings and Decky always stay."><ToggleField label={name} checked={!s.quickHidden.includes(id)}
+            onChange={(on: boolean) => setSettings({ quickHidden: on ? s.quickHidden.filter((x) => x !== id) : [...s.quickHidden, id] })} /></Row>
+        ))}
       </Group>
 
       <Group icon="gamepad" title="While playing" scene="pause">

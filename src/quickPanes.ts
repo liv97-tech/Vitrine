@@ -24,6 +24,7 @@ export function lookAhead() {
   ahead = later(window, 'quick', () => { const doc = mainDoc(), url = doc ? heroOf(doc) : ''; if (url) toneAt(url).catch(() => { /* then when it opens */ }); }, 450) as any;
 }
 
+let dim = ''; // the class of Steam's dark layer, as last found
 /**
  * Steam lays 70% black over the page while Quick Access is open, and the glass would show nothing but that. It is known by what it is:
  * with nothing in it, as large as the screen, dark and see-through. Only while Quick Access is open, as Steam uses the same for its questions.
@@ -48,15 +49,18 @@ export function brighten(open: boolean) {
   const look = () => {
     const win = doc.defaultView as any;
     if (!win || !doc.body.hasAttribute('data-scs-side')) return;
-    const dark = Array.from(doc.querySelectorAll<HTMLElement>('div')).find((x) => {
+    // Found once, its name is enough; going through the whole page again several times at every opening held up the first pictures.
+    const known = dim && Array.from(doc.getElementsByClassName(dim)).some((x) => x.clientWidth >= win.innerWidth * 0.98 && x.clientHeight >= win.innerHeight * 0.9);
+    const found = known ? undefined : Array.from(doc.querySelectorAll<HTMLElement>('div')).find((x) => {
       if (x.childElementCount > 1 || x.textContent || !x.className) return false;
       const b = x.getBoundingClientRect();
       if (b.width < win.innerWidth * 0.98 || b.height < win.innerHeight * 0.9 || x.closest('.scs-layer, .scs-home') || x.querySelector('svg, img, button, input')) return false;
       const s = win.getComputedStyle(x);
       return /^rgba\(0, 0, 0, 0\.[4-9]/.test(s.backgroundColor) && s.backdropFilter !== 'none';
     });
-    if (!dark) return;
-    const at = `body[data-scs-side] .${win.CSS.escape(dark.classList[0])}:not(:has(svg, img, button, input)):not(#scs):not(#scs)`;
+    if (found) dim = found.classList[0];
+    if (!found && !known) return;
+    const at = `body[data-scs-side] .${win.CSS.escape(dim)}:not(:has(svg, img, button, input)):not(#scs):not(#scs)`;
     const css = `${at} { background: rgba(8,8,14,var(--scs-qp, .3)) !important; backdrop-filter: none !important; }
 body[data-scs-side] .scs-one-qam, body[data-scs-side][data-scs-chat] .scs-onebar .scs-dock { opacity: 0; }
 #${PANES} > div, #${PANES}-gone > div { position: fixed; z-index: 99999; pointer-events: none; box-sizing: border-box; background: var(--scs-sheen,) linear-gradient(rgba(12,12,20,var(--scs-qs, 0)), rgba(12,12,20,var(--scs-qs, 0))), rgb(var(--scs-page, 28 28 28) / ${pillAlpha(getSettings().barClear)}); backdrop-filter: var(--scs-lens, blur(24px)); box-shadow: var(--scs-pill-rim); ${getSettings().animations ? `transition: right ${MOVE} ${CURVE}, width ${MOVE} ${CURVE}, top .18s ease-out, height .18s ease-out; animation: scs-pane-in .2s ease-out;` : ''} }

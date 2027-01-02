@@ -16,13 +16,22 @@ const FLOAT = 'data-scs-setfloat'; // that card floats, clear of the edges and o
 const ROW = 'data-scs-setrow'; // a page in that list; "on" is the one that is open
 const FLOATS = ['--scs-setmove', '--scs-setsize', '--scs-setclip', '--scs-setfoot', '--scs-setend'];
 const SEP = 'data-scs-sep'; // lines between the pages in that list
+const PAD = 'data-scs-pad'; // on the pages of a controller's layout: a "key" to choose, a "line" of the overview, the sign that is "lit", or a "drawing" of a controller
+/** Steam's drawings of controllers: most are dark shapes with faint lines. Its own newer ones are white lines already, and two are pictures in colour. */
+const DRAWN = /\/controller\/(cropped_)?controller_config_controller(_(?!triton|steam_frame|ps3|touch)\w+)?\.(png|svg)/;
 const ADDRESS = 'data-scs-address'; // the line with the address in Steam's store
 const WEB = 'data-scs-web'; // the box Steam keeps free for its store, which is a window of its own on top of it
 /** Set while Settings opens from the button on Home. */
 export const REVEAL = 'data-scs-reveal';
 
-/** Settings, and a game's Properties: Steam builds both with the same list at the side. */
-const listed = (at: string) => at.startsWith('/settings') || /^\/app\/\d+\/properties/.test(at);
+/** Settings, a game's Properties and the layout of its controller: Steam builds them with the same list at the side. */
+const known = (at: string) => at.startsWith('/settings') || /^\/app\/\d+\/properties|\/controllerconfigurator(\/|$)/.test(at);
+/** Decky and plugins such as CSS Loader take that same list for their own pages, under any address. */
+const borrowed = (at: string, doc: Document) => !/^\/(library|steamweb|externalweb|search|media|scarlett|app)(\/|$)|^\/?$/.test(at) && !!doc.querySelector('.PageListColumn [role="tablist"]')?.getClientRects().length;
+const listed = (at: string, doc: Document) => known(at) || borrowed(at, doc);
+
+/** A page in that list: with a sign, a tab, or, in the settings of one part of a controller, only words. */
+const ENTRY = '[role="tab"], .Focusable[role="link"]:not(button, .DialogButton)';
 
 const opened = new Set<Document>(); // where Settings, or a game's Properties, is open
 export const settingsOpen = () => opened.size > 0;
@@ -42,7 +51,7 @@ export function watchSettingsPage(doc: Document): () => void {
     // Where the layout puts it, not where it is drawn: Steam slides the whole page in, and the card itself is moved from here.
     let left = 0, top = 0;
     for (let x: HTMLElement | null = card; x; x = x.offsetParent as HTMLElement | null) { left += x.offsetLeft; top += x.offsetTop; }
-    if (Math.abs(left) > 4 * u || Math.abs(top) > 4 * u || wide < 100 || high < h * 0.85) return land(card); // built in another way: left as it is
+    if (Math.abs(left) > 4 * u || Math.abs(top) > 42 * u || wide < 100 || high < h * 0.85) return land(card); // built in another way: left as it is
     const foot = Array.from(doc.querySelectorAll(`:is(#Footer, ${classesOf('bars')?.('Footer') ?? '#Footer'})`)).map((x) => x.getBoundingClientRect()).find((x) => x.height > 4 && x.bottom > h * 0.95);
     const end = Math.min(h - edge, (foot?.top ?? h) - 8 * u);
     // All of the part that scrolls stays in sight, or a selected row could end up behind the edge.
@@ -54,11 +63,12 @@ export function watchSettingsPage(doc: Document): () => void {
     const n = (x: number) => String(Math.round(x * 1000) / 1000);
     const values = [`${n(edge - left)}px ${n(at - top)}px`, n(size), `inset(0px 0px ${n(high - to)}px 0px round var(--scs-corner))`, `${n(high - to)}px`, `${n(at + to * size)}px`];
     FLOATS.forEach((v, i) => { if (card.style.getPropertyValue(v) !== values[i]) card.style.setProperty(v, values[i]); });
-    if (!card.hasAttribute(FLOAT)) card.setAttribute(FLOAT, '');
+    const kind = card.querySelector('[role="tab"], svg') ? '' : 'words';
+    if (card.getAttribute(FLOAT) !== kind) card.setAttribute(FLOAT, kind);
   };
   /** The pages in the list. The open one is the only one with a class of its own; failing that, the address tells. */
   const pages = (card: Element, h: number) => {
-    const rows = Array.from(card.querySelectorAll('.Focusable, [role="tab"]')).filter((x) => (x.querySelector('svg') || x.matches('[role="tab"]')) && !x.querySelector('.Focusable, [role="tab"]') && x.getBoundingClientRect().height < h * 0.13);
+    const rows = Array.from(card.querySelectorAll('.Focusable, [role="tab"]')).filter((x) => (x.querySelector('svg') || x.matches(ENTRY)) && !x.querySelector('.Focusable, [role="tab"]') && x.getBoundingClientRect().height < h * 0.13);
     const names = (x: Element) => Array.from(x.classList).filter((c) => !/^gpfocus/.test(c));
     const often = new Map<string, number>();
     rows.forEach((x) => names(x).forEach((c) => often.set(c, (often.get(c) ?? 0) + 1)));
@@ -74,7 +84,7 @@ export function watchSettingsPage(doc: Document): () => void {
     const columns = Array.from(doc.body.querySelectorAll('div')).filter((el) => {
       if (el.closest('#header, #Footer, [data-scs-dialog], [data-scs-menu], [data-scs-quick], .scs-home, .scs-layer')) return false;
       const b = el.getBoundingClientRect();
-      return b.left < w * 0.12 && b.width > w * 0.12 && b.width < w * 0.45 && b.height > h * 0.45 && (el.querySelectorAll('svg').length >= 4 || el.querySelectorAll('[role="tab"]').length >= 2) && (el.hasAttribute(LIST) || filled(el));
+      return b.left < w * 0.12 && b.width > w * 0.12 && b.width < w * 0.45 && b.height > h * 0.45 && (el.querySelectorAll('svg').length >= 4 || el.querySelectorAll(ENTRY).length >= 2) && (el.hasAttribute(LIST) || filled(el) || (el.querySelectorAll('.Focusable[role="link"]').length >= 2 && el.parentElement!.getBoundingClientRect().width > w * 0.9));
     });
     if (!columns.length) return;
     const card = columns[columns.length - 1]; // the innermost
@@ -110,8 +120,32 @@ export function watchSettingsPage(doc: Document): () => void {
       if (own > 0.05 || more > 0.05 || line || holds) el.setAttribute(TONE, own > 0.6 || holds ? 'page' : 'none');
     });
   };
+  /** Where you choose what a button does, and the overview of a layout: Steam's grey keys and its blue sign for the present choice. */
+  const pad = () => {
+    const at = currentPath(doc), keys = /\/controllerconfigurator\/choosebinding/.test(at);
+    if (!keys && !/\/controllerconfigurator\/summary/.test(at)) return;
+    doc.body.querySelectorAll<HTMLElement>('div:empty, img').forEach((el) => {
+      const b = el.getBoundingClientRect();
+      if (b.width < win.innerWidth * 0.1 || b.height < 60) return;
+      const is = DRAWN.test((el as HTMLImageElement).src ?? win.getComputedStyle(el).backgroundImage), has = el.getAttribute(PAD) === 'drawing'; // another controller, another drawing
+      if (is !== has) { if (is) el.setAttribute(PAD, 'drawing'); else el.removeAttribute(PAD); }
+    });
+    const away = '#header, #Footer, [data-scs-dialog], [data-scs-menu], [data-scs-quick], .scs-layer, .ModalOverlayContent';
+    doc.body.querySelectorAll(`.Focusable:not([${PAD}])`).forEach((el) => {
+      if (el.matches('[role="tab"], button, .DialogButton') || el.querySelector('.Focusable') || el.closest(away)) return;
+      if (!keys) { if (el.matches('[role="link"]')) el.setAttribute(PAD, 'line'); return; }
+      const s = win.getComputedStyle(el);
+      if (opaque(s.backgroundColor) || (el.matches('.gpfocus[role="button"]') && s.backgroundImage.includes('gradient'))) el.setAttribute(PAD, 'key');
+    });
+    if (keys) doc.body.querySelectorAll(`svg:not([${PAD}])`).forEach((el) => {
+      if (el.closest(away)) return;
+      const [r = 0, g = 0, b = 0] = (win.getComputedStyle(el).color.match(/[\d.]+/g) ?? []).map(Number);
+      if (b > 220 && r < 90 && g > 110 && g < 190) el.setAttribute(PAD, 'lit');
+    });
+  };
   const look = () => {
     if (!styled) return;
+    if (open) pad();
     const field = classesOf('dialog')?.('Field') ?? '.scs-none';
     const { innerWidth: w, innerHeight: h } = win;
     if (open) { side(w, h); even(w, h); }
@@ -131,14 +165,14 @@ export function watchSettingsPage(doc: Document): () => void {
   const unmark = () => {
     turned.disconnect(); watched = null;
     doc.querySelectorAll<HTMLElement>(`[${FLOAT}]`).forEach(land);
-    doc.querySelectorAll(`[${CARD}], [${LIST}], [${TONE}], [${SEP}], [${ROW}]`).forEach((el) => [CARD, LIST, TONE, SEP, ROW].forEach((a) => el.removeAttribute(a)));
+    doc.querySelectorAll(`[${CARD}], [${LIST}], [${TONE}], [${SEP}], [${ROW}], [${PAD}]`).forEach((el) => [CARD, LIST, TONE, SEP, ROW, PAD].forEach((a) => el.removeAttribute(a)));
   };
   let timer = 0;
   const soon = () => { if (!timer) timer = later(win, 'settings', () => { timer = 0; look(); }, 60); };
   let ran = 0;
   const observer = observe(win, 'settings', () => {
     // Built anew: in its place before it is drawn for the first time.
-    if (listed(currentPath(doc)) && Date.now() - ran > 12 && !doc.querySelector(`[${LIST}="card"]`)) { if (!open) path(); else side(win.innerWidth, win.innerHeight); ran = Date.now(); }
+    if (Date.now() - ran > 12 && listed(currentPath(doc), doc) && !doc.querySelector(`[${LIST}="card"]`)) { if (!open) path(); else side(win.innerWidth, win.innerHeight); ran = Date.now(); }
     soon();
   });
   observer.observe(doc.body, { childList: true, subtree: true });
@@ -194,19 +228,19 @@ export function watchSettingsPage(doc: Document): () => void {
   doc.addEventListener('vgp_ondirection', pressed, true); doc.addEventListener('vgp_onfocus', moved, true);
   let leaves = 0;
   const bare = () => { [PAGE, REVEAL].forEach((a) => doc.documentElement.removeAttribute(a)); unmark(); };
-  let known = { at: '', rows: false, until: 0 };
+  let seen = { at: '', rows: false, until: 0 };
   const path = () => {
     const at = currentPath(doc), before = open;
-    open = listed(at);
+    open = listed(at, doc);
     if (open) opened.add(doc); else opened.delete(doc);
     // Your profile and other pages of Steam's that are made of the same rows, under whatever name.
     // The profile is known by its address: after a cold start Steam may take long to bring it.
-    if (at !== known.at) known = { at, rows: /^\/account\/?$/.test(at), until: Date.now() + 15000 };
-    if (!known.rows && Date.now() < known.until && getSettings().liquid && !/^\/(library|media|steamweb|search|settings|scarlett|app|routes)|^\/?$/.test(at)) {
+    if (at !== seen.at) seen = { at, rows: /^\/account\/?$/.test(at), until: Date.now() + 15000 };
+    if (!seen.rows && Date.now() < seen.until && getSettings().liquid && !/^\/(library|media|steamweb|search|settings|scarlett|app|routes)|^\/?$/.test(at)) {
       const field = classesOf('dialog')?.('Field');
-      if (field) known.rows = Array.from(doc.body.querySelectorAll(field)).filter((x) => !x.closest('[data-scs-dialog], [data-scs-menu], [data-scs-quick], .scs-layer') && x.getBoundingClientRect().width > win.innerWidth * 0.4).length >= 3;
+      if (field) seen.rows = Array.from(doc.body.querySelectorAll(field)).filter((x) => !x.closest('[data-scs-dialog], [data-scs-menu], [data-scs-quick], .scs-layer') && x.getBoundingClientRect().width > win.innerWidth * 0.4).length >= 3;
     }
-    const now = open || known.rows || /\/controllerconfigurator\/main/.test(at);
+    const now = open || seen.rows;
     doc.documentElement.toggleAttribute(NOTOP, getSettings().hideTop); // everywhere: the Scarlett bar has all of it
     address();
     web();
@@ -269,6 +303,9 @@ ${on} [${FLOAT}]:not(#scs):not(#scs):not(#scs):not(#scs) { background: transpare
 ${on} [${FLOAT}]:not(#scs):not(#scs):not(#scs):not(#scs)::before { content: "" !important; display: block !important; position: absolute !important; inset: 0 0 var(--scs-setfoot) 0 !important; width: auto !important; height: auto !important; margin: 0 !important; z-index: -1 !important; pointer-events: none !important; opacity: 1 !important; border: 0 !important; border-radius: var(--scs-corner) !important; background: ${getSettings().liquid ? 'var(--scs-soft)' : 'rgb(var(--scs-raised, 40 40 40))'} !important; box-shadow: ${getSettings().liquid ? 'var(--scs-soft-rim)' : 'none'} !important; }
 /* Steam leaves room above the first page for its top line, which isn't there: as much as below the last one is enough. */
 ${on} [${FLOAT}] > div:not(#scs) { background: transparent !important; scrollbar-width: none !important; padding-top: 16px !important; -webkit-mask: linear-gradient(transparent 2px, #000 18px, #000 calc(100% - 26px), transparent calc(100% - 4px)) !important; }
+/* Only words, under a heading: that stands still and isn't faded, and Steam's larger open page would reach past the edge. */
+${on} [${FLOAT}="words"] > div:first-child:not(#scs):not(#scs) { padding-top: 0 !important; -webkit-mask: none !important; }
+${on} [${FLOAT}="words"] [${ROW}]:not(#scs):not(#scs) { transform: none !important; scale: none !important; }
 ${on} [${ROW}]:not(#scs):not(#scs) { background: transparent !important; color: #fff !important; border-radius: calc(10px * var(--scs-k, 1)) !important; clip-path: inset(1px 10px round calc(10px * var(--scs-k, 1))) !important; box-shadow: none !important; animation: none !important; }
 ${on} [${ROW}]:not(#scs):not(#scs)::before, ${on} [${ROW}]:not(#scs):not(#scs)::after { background: transparent !important; box-shadow: none !important; animation: none !important; }
 ${on} [${ROW}]:not(#scs):not(#scs) :is(div, span, svg) { color: inherit !important; opacity: 1 !important; }
@@ -282,6 +319,13 @@ ${getSettings().liquid ? `${on} [${CARD}]:not(#scs):not(#scs) { background: tran
 ${on} [${CARD}]:is(.gpfocus, .gpfocuswithin):not(#scs):not(#scs) { background: var(--scs-select) !important; box-shadow: var(--scs-select-rim) !important; }
 ${on} [${CARD}]:not(#scs)::before, ${on} [${CARD}]:not(#scs)::after { border-color: transparent !important; box-shadow: none !important; }
 ${on} [${LIST}="card"]:not(#scs):not(#scs):not(#scs) { background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important; }
+${on} [${PAD}="key"]:not(#scs):not(#scs) { background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important; border-color: transparent !important; border-radius: calc(12px * var(--scs-k, 1)) !important; }
+${on} [${PAD}="line"]:not(#scs):not(#scs) { border-radius: calc(10px * var(--scs-k, 1)) !important; }
+${on} [${PAD}]:is(.gpfocus):not(#scs):not(#scs):not(#scs) { background: var(--scs-select) !important; box-shadow: var(--scs-select-rim) !important; color: #fff !important; outline: none !important; animation: none !important; }
+${on} [${PAD}="lit"]:not(#scs):not(#scs) { color: #fff !important; filter: drop-shadow(0 0 6px rgba(255,255,255,.55)); }
+${on} [${PAD}="drawing"]:not(#scs):not(#scs) { filter: brightness(2.1) contrast(1.15); mix-blend-mode: screen; }
+/* The button below Steam's introductions stands on a row of its own. */
+${on} .FullModalOverlay :not([data-scs-dialog]) > ${classesOf('dialog')?.('Field') ?? '.scs-none'}:not(#scs):not(#scs) { background: transparent !important; box-shadow: none !important; }
 ${on} [${SEP}]:not(#scs) { visibility: hidden !important; }
 ${on} :is(.DialogButton, button.DialogButton):not(#scs):not(#scs) { border-radius: calc(12px * var(--scs-k, 1)) !important; border-color: transparent !important; }
 ${on} .DialogButton:not(.gpfocus):not(#scs):not(#scs) { background: var(--scs-soft) !important; box-shadow: var(--scs-soft-rim) !important; }

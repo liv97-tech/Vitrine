@@ -21,6 +21,7 @@ From 0.64.7 on, Vitrine tells you when there is a new version and shows what is 
 - **One bar:** pages, Wi-Fi, controllers, settings and power in one row, with menus that open below it. Handhelds and laptops get a battery there too. The same bar over a running game.
 - **Quick Access:** big sliders and tiles, in a floating glass panel.
 - **Library and downloads:** Steam, Epic, GOG and others side by side, in the colour of the game you choose, and a ring that shows how far a download is.
+- **A game's page:** its picture over the whole screen, logo and Play at the bottom left, and everything below it in glass.
 - **Away and back:** a clock with your games after a few minutes, and a welcome after sleep.
 
 Every part can be switched off. Help > What options do shows each option as a small moving picture.

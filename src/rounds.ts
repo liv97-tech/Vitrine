@@ -61,13 +61,19 @@ export function watchRounds(doc: Document): () => void {
     });
   };
 
-  let frame: Element | null = null, tries = 0;
+  let frame: Element | null = null, ring: Element | null = null, tries = 0;
   const focused = () => {
     chat();
     doc.querySelectorAll(`[${ROUND}="picked"]`).forEach((x) => { if (!x.matches('.gpfocus, .gpfocuswithin')) x.removeAttribute(ROUND); });
     const el = Array.from(doc.querySelectorAll('.gpfocus')).find((x) => !x.closest(OURS) && x.getClientRects().length);
     if (!el) return;
     const b = el.getBoundingClientRect();
+    // Below a game's picture Steam has another one. Round buttons and fields show by themselves that they are selected; a card keeps it.
+    if (el.closest('[data-scs-gameregion]')) {
+      if (!ring?.isConnected) ring = Array.from(doc.body.querySelectorAll('div')).find((x) => x !== frame && !x.childElementCount && !x.textContent && x !== el && near(x.getBoundingClientRect(), b, 14 * win.innerHeight / 720) && framed(win.getComputedStyle(x)) && !opaque(win.getComputedStyle(x).backgroundColor)) ?? null;
+      if (ring) { if (el.matches(`[data-scs-gamepill], [role="tab"], [${ROUND}="field"], [${ROUND}="soft"]`)) put(ring, 'away'); else ring.removeAttribute(ROUND); }
+      if (ring) return;
+    } else if (ring) { if (ring !== frame) ring.removeAttribute(ROUND); ring = null; }
     if (b.width > win.innerWidth * 0.9 || b.height > win.innerHeight * 0.6) return;
     if (el.matches(WRITE)) field(el); else if (el.matches(PRESS)) press(el);
     // The head of a chat and the like, which Steam fills with a blue run of colour.

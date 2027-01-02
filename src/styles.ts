@@ -16,7 +16,7 @@ const stillCss = `
 // 1em = 10 of Scarlett's units, so everything scales with the screen.
 export const homeCss = `${stillCss}
 body:has(.scs-home) #Footer { background: transparent !important; box-shadow: none !important; border: 0 !important; }
-.scs-home { position: absolute; inset: 0; overflow: hidden; background: rgb(var(--scs-bg, 10 10 10)); color: #fff; overflow: clip;
+.scs-home { position: absolute; inset: 0; min-height: 100vh; /* the keyboard shortens Steam's page: it covers Home then, and the picture stays where it is */ overflow: hidden; background: rgb(var(--scs-bg, 10 10 10)); color: #fff; overflow: clip;
   font-size: calc(min(100vw / 1280, 100vh / 720) * 10); display: flex; flex-direction: column; justify-content: flex-end;
   padding-bottom: calc(40px + 1em); box-sizing: border-box; }
 .scs-backdrop, .scs-shade { position: absolute; inset: 0; }

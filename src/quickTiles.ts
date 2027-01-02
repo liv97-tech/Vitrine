@@ -153,7 +153,7 @@ export function charges(card: ParentNode) {
 }
 
 /** Steam's icons in the order you see them, which isn't always the one Steam has them in. */
-const topTabs = (doc: Document) => Array.from(doc.querySelectorAll('[data-scs-toptab]')).filter((x) => x.getClientRects().length).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+const topTabs = (doc: Document) => Array.from(doc.querySelectorAll('[data-scs-toptab]:not(:has([data-scs-toptab]))')).filter((x) => x.getClientRects().length).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
 
 /** Steam keeps a slider's place, from 0 to 1, in a variable on one of its parts. */
 function valueOf(row: Element): string | null {
@@ -189,6 +189,8 @@ export function watchTiles(doc: Document): () => void {
     const found: { node: any; el: Element }[] = [];
     const walk = (node: any, depth = 0) => { if (!node || depth > 40) return; const el = node.m_element as Element | undefined, kids = node.m_rgChildren ?? []; if (!kids.length && el && test(el)) found.push({ node, el }); kids.forEach((k: any) => walk(k, depth + 1)); };
     try { (getGamepadNavigationTrees() ?? []).forEach((t: any) => walk(t?.m_Root ?? t?.Root)); } catch { /* none, then */ }
+    // Decky asks only the window Steam counts as the one in use, which can be another one, with a game or a web page open.
+    if (!found.length) try { ((window as any).FocusNavController?.m_rgAllContexts ?? []).forEach((c: any) => c?.m_rgGamepadNavigationTrees?.forEach((t: any) => walk(t?.m_Root ?? t?.Root))); } catch { /* none, then */ }
     return found;
   };
   const go = (to: { node: any; el: Element } | undefined, e: any) => {
@@ -196,6 +198,8 @@ export function watchTiles(doc: Document): () => void {
     e.stopPropagation(); e.preventDefault();
     return true;
   };
+  /** The icon of the page that is open. Steam tells screen readers; its class names may not be known. */
+  const openTab = (tabs: Element[]) => { const q = classesOf('quick'); return tabs.find((t) => t.getAttribute('aria-selected') === 'true') ?? (q && tabs.find((t) => t.matches(q('Selected')) || t.querySelector(q('Selected')))) ?? null; };
   const alongIcons = (e: any): boolean => {
     const button = e?.detail?.button, target = e?.target as Element | null;
     const tabs = topTabs(doc);
@@ -221,8 +225,7 @@ export function watchTiles(doc: Document): () => void {
     if (button !== UP || !card?.contains(target)) return false;
     const top = target.getBoundingClientRect().top;
     if (nodes((el) => card.contains(el) && seen(el) && el !== target && !el.contains(target) && !target.contains(el)).some((x) => x.el.getBoundingClientRect().bottom < top + 6)) return false;
-    const q = classesOf('quick');
-    const open = (q && tabs.find((t) => t.matches(q('Selected')) || t.querySelector(q('Selected')))) || (lastTab && tabs.includes(lastTab) ? lastTab : tabs[0]);
+    const open = openTab(tabs) || (lastTab && tabs.includes(lastTab) ? lastTab : tabs[0]);
     return go(ofTab(open), e);
   };
   /** LB and RB go along the icons from wherever you are in the panel, round and round. The page comes with its icon, as always. */
@@ -237,13 +240,17 @@ export function watchTiles(doc: Document): () => void {
     if (tabs.length < 2) return;
     const nodeOf = (tab: Element) => nodes((el) => tab.contains(el) || el.contains(tab) && !tabs.some((t) => t !== tab && el.contains(t)))[0];
     const held = tabs.find((t) => t.contains(target) || (target.contains(t) && !tabs.some((x) => x !== t && target.contains(x))));
-    const open = held ?? (q && tabs.find((t) => t.matches(q('Selected')) || t.querySelector(q('Selected')))) ?? (lastTab && tabs.includes(lastTab) ? lastTab : null);
+    const open = held ?? openTab(tabs) ?? (lastTab && tabs.includes(lastTab) ? lastTab : null);
     const from = open ? tabs.indexOf(open) : way > 0 ? -1 : 0;
     // One that can't be selected is passed over.
     for (let i = 1; i < tabs.length; i++) {
       const tab = tabs[(from + way * i + tabs.length * i) % tabs.length];
       if (go(nodeOf(tab), e)) { lastTab = tab; report('LB and RB in Quick Access', `to ${tabs.indexOf(tab) + 1} of ${tabs.length}`); return; }
     }
+    // None of them can be selected: then as with a mouse, which always works.
+    const next = tabs[(from + way + tabs.length) % tabs.length] as HTMLElement;
+    e.stopPropagation(); e.preventDefault(); next.click(); lastTab = next;
+    report('LB and RB in Quick Access', `pressed ${tabs.indexOf(next) + 1} of ${tabs.length}`);
   };
   /** Which icon had the selection last, for a Steam whose names aren't known. */
   const note = (e: any) => { const t = e?.target as Element | null, tab = t?.closest?.('[data-scs-toptab]') ?? t?.querySelector?.(':scope > [data-scs-toptab]:only-child'); if (tab) lastTab = tab; if (t?.closest?.(`[${GONE}]`)) win.setTimeout(() => rescue(doc), 0); };

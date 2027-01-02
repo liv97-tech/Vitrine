@@ -14,7 +14,7 @@ import { report } from './report';
 import { setSettings, useSettings } from './settings';
 import { Game, Shelf, artFor, countInstalled, gameById, install, installed, isShortcut, notHere, onThisPc, openPage, runningIds, shelves, showAgain, usePoll } from './steam';
 import { Empty } from './Safe';
-import { onBumper, select, toBar } from './tabs';
+import { comeBack, onBumper, select, toBar } from './tabs';
 import { Sign } from './signs';
 import { still } from './styles';
 import { signOf, storeOf } from './stores';
@@ -41,12 +41,12 @@ const letterOf = (g: Game) => { const c = plainText(String(g.overview.sort_as ||
 const ALL = '#ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const plainText = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f™®©]/g, '').toLowerCase();
 
-function SearchBox({ was, done, closeModal }: { was: string; done: (text: string) => void; closeModal?: () => void }) {
+function SearchBox({ was, done, left, closeModal }: { was: string; done: (text: string) => void; left: () => void; closeModal?: () => void }) {
   const [text, setText] = useState(was);
   const finish = (t: string) => { closeModal?.(); done(t.trim()); };
   return (
-    <ConfirmModal strTitle="Search library" strOKButtonText="Search" strCancelButtonText="Cancel" closeModal={closeModal}
-      onOK={() => finish(text)} onCancel={() => closeModal?.()}>
+    <ConfirmModal strTitle="Search library" strOKButtonText="Search" strCancelButtonText="Cancel" closeModal={() => { left(); closeModal?.(); }}
+      onOK={() => finish(text)} onCancel={() => { left(); closeModal?.(); }}>
       <TextField label="Name of the game" value={text} focusOnMount onChange={(e: any) => setText(e.target.value)} />
     </ConfirmModal>
   );
@@ -158,7 +158,8 @@ export function Library() {
   const top = () => { setDepth(0); setChosen(null); lastGame = null; grid.move(0); };
   const show = (id: string) => { lastShelf = id; setShelf(id); setQuery(''); top(); toMain(); };
   const step = (way: number) => { const i = lists.indexOf(shelf); const next = lists[i + way]; if (next) show(next.id); };
-  const search = () => showModal(<SearchBox was={query} done={(t) => { setQuery(t); top(); setTimeout(toMain, 200); }} />);
+  // Without a search the cover you were on is selected again; Steam would go to the list at the left.
+  const search = () => { const on = !!root.current?.querySelector('[data-scs-main].scs-focus, [data-scs-main] .scs-focus'), doc = root.current?.ownerDocument; showModal(<SearchBox was={query} left={() => { if (on) comeBack(doc); }} done={(t) => { setQuery(t); top(); setTimeout(toMain, 200); }} />); };
   const sort = () => { const all = Object.keys(SORTS) as Sort[]; setSettings({ librarySort: all[(all.indexOf(librarySort) + 1) % all.length] }); top(); toMain(); };
 
   // Back from a game's page: the cover you left is in view before anything is drawn.

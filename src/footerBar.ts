@@ -32,13 +32,16 @@ const KEYS = 'keys', STEAM = 'steam', DECK = 'deck'; // the keyboard's keys, and
 /** STEAM in thin lines, as on the button of a Steam Deck. */
 const WORD = 'M13.6 9.5c-.5-.7-1.2-1-2-1-1.2 0-2 .7-2 1.7 0 2.3 4.2 1.3 4.2 3.6 0 1-.9 1.7-2.2 1.7-1 0-1.8-.4-2.3-1.1M16.1 8.5h5M18.6 8.5v7M27.2 8.5h-3.7v7h3.7M23.5 12h3.3M29 15.5l2.6-7 2.6 7M29.9 13.2h3.4M36.4 15.5v-7l2.7 4.4 2.7-4.4v7';
 const url = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+/** Without any controller, such as one that has gone to sleep, Steam draws the Deck's button. Only where the Deck's own controls are there is that the right one. */
+const ON_DECK = 4;
+const onDeck = () => { try { return Array.from<any>((window as any).ControllerStore.GetControllers()).some((c) => c.eControllerType === ON_DECK); } catch { return false; } };
 function signOf(x: Element): string | null {
   if (x.getAttribute('role') === 'img' && x.firstElementChild && !/^svg$/i.test(x.tagName)) return x.textContent?.trim() && !x.querySelector('img, svg') ? KEYS : null;
-  if (/^svg$/i.test(x.tagName)) { const [, , w, h] = (x.getAttribute('viewBox') ?? '').split(/\s+/).map(Number); return w > h * 2.4 ? DECK : /steam/i.test(x.getAttribute('aria-label') ?? '') ? STEAM : null; }
+  if (/^svg$/i.test(x.tagName)) { const [, , w, h] = (x.getAttribute('viewBox') ?? '').split(/\s+/).map(Number); return w > h * 2.4 ? (onDeck() ? DECK : STEAM) : /steam/i.test(x.getAttribute('aria-label') ?? '') ? STEAM : null; }
   const m = /\/([a-z0-9]+)(?:_color|_outlined|_knockout)*_button_([a-z]+)(?:-\d)?\.(?:svg|png)/i.exec(x.getAttribute('src') ?? '');
   if (!m) return null;
   const n = m[2].toLowerCase(), name: string = n === 'x' && /^ps/i.test(m[1]) ? 'cross' : ALIKE[n] ?? n;
-  return name === STEAM ? (/^sd$/i.test(m[1]) ? DECK : STEAM) : name in LINES ? name : null;
+  return name === STEAM ? (/^sd$/i.test(m[1]) && onDeck() ? DECK : STEAM) : name in LINES ? name : null;
 }
 
 /** Which button a hint is about, by Steam's own numbers. The letters differ from controller to controller, and a keyboard has none. */
@@ -105,9 +108,10 @@ export function watchFooter(doc: Document): () => void {
     });
   };
   const other = changes(doc, 5);
-  const look = (all = true) => {
+  /** `now`: only the line itself, as it has to be right before it is drawn. What lies around it is looked at a little later. */
+  const look = (all: boolean | 'now' = true) => {
     const el = footerOf(doc);
-    if (el !== seen) { clear(seen); seen = el; if (el) { inside.disconnect(); inside.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'src', 'viewBox'] }); } }
+    if (el !== seen) { clear(seen); seen = el; if (el) { inside.disconnect(); inside.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'src', 'viewBox'] }); around(el); } }
     if (!el) return;
     if (!getSettings().glassFooter) { if (el.hasAttribute(FOOT)) clear(el); return; }
     const box = el.getBoundingClientRect(), u = win.innerHeight / 720;
@@ -115,6 +119,8 @@ export function watchFooter(doc: Document): () => void {
     const moved = Math.abs(box.top - stood) > 0.5;
     stood = box.top;
     signs(el, box);
+    // Dressed first and measured then: what is left out and how large the words are only counts from here on, and a hint that goes would get glass of its own.
+    if (!el.hasAttribute(FOOT)) el.setAttribute(FOOT, '1');
     const parts: DOMRect[] = [], of: { x: Element; b: DOMRect }[] = [];
     el.querySelectorAll('*').forEach((x) => {
       const b = x.getBoundingClientRect();
@@ -134,7 +140,7 @@ export function watchFooter(doc: Document): () => void {
     });
     // The thin line across the screen just above it belongs to the page, or to nothing in particular.
     const wide = win.innerWidth * 0.6;
-    if (other() || all || moved) doc.body.querySelectorAll('div, hr').forEach((x) => {
+    if (all !== 'now' && (other() || all || moved)) doc.body.querySelectorAll('div, hr').forEach((x) => {
       // Its size first: that rules out nearly everything, and asking what it lies in costs more.
       const b = x.getBoundingClientRect();
       if (b.width < wide || x.hasAttribute(EDGE) || el.contains(x) || x.closest('.scs-layer, .scs-home, [data-scs-quick], [data-scs-menu], [data-scs-dialog]')) return;
@@ -173,12 +179,30 @@ export function watchFooter(doc: Document): () => void {
   };
   let timer = 0;
   const soon = () => { if (!timer) timer = later(win, 'footer', () => { timer = 0; look(); }, 40); };
-  const inside = observe(win, 'footer', soon);
+  const inside = observe(win, 'footer', (list) => { if (list.some((x) => x.type === 'childList' || x.attributeName === 'src')) look('now'); soon(); });
+  // Steam builds the line anew at times, such as after its keyboard: then something changes in one of the boxes it stood in.
+  const beside = observe(win, 'footer', () => { if (!seen?.isConnected || !seen.hasAttribute(FOOT)) { look('now'); soon(); } });
+  const around = (el: HTMLElement) => { beside.disconnect(); for (let x = el.parentElement; x; x = x.parentElement) beside.observe(x, { childList: true }); };
   // Another page can bring another line, or another size of it.
   const again = every(win, 'footer', () => look(false), 1000);
   win.addEventListener('resize', soon);
   look();
-  return () => { inside.disconnect(); win.clearInterval(again); win.clearTimeout(timer); win.removeEventListener('resize', soon); clear(seen); doc.querySelectorAll(`[${EDGE}]`).forEach((x) => x.removeAttribute(EDGE)); };
+  return () => { inside.disconnect(); beside.disconnect(); win.clearInterval(again); win.clearTimeout(timer); win.removeEventListener('resize', soon); clear(seen); doc.querySelectorAll(`[${EDGE}]`).forEach((x) => x.removeAttribute(EDGE)); };
+}
+
+/* LB, RB and the triggers as in the Library, wherever Steam shows one: a key in thin lines. By the names of Steam's pictures, which say whose they are. */
+const LETTERS: Record<string, [number, string]> = { L: [4.4, 'M0 0v8h4.4'], R: [5, 'M0 8V0h2.7a2.3 2.3 0 0 1 0 4.6H0M2.7 4.6 5 8'], B: [5, 'M0 0h2.7a2 2 0 0 1 0 3.9H0zM0 3.9h3a2.05 2.05 0 0 1 0 4.1H0z'], T: [5.4, 'M0 0h5.4M2.7 0v8'], Z: [5, 'M0 0h5L0 8h5'], 1: [2.4, 'M.2 1.7 2.4 0v8'], 2: [4.8, 'M.2 2.3a2.3 2.3 0 0 1 4.6.1C4.800 4.300.2 5.700.1 8h4.700'] };
+function keyCap(word: string): string {
+  const all = Array.from(word).map((c) => LETTERS[c]), wide = all.reduce((n, [w]) => n + w, 0) + 2 * (all.length - 1);
+  let x = 16 - wide / 2;
+  const drawn = all.map(([w, line]) => { const g = `<path transform='translate(${Math.round(x * 100) / 100} 12)' d='${line}'/>`; x += w + 2; return g; }).join('');
+  return url(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='#fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7'><rect x='3.500' y='5' width='25' height='22' rx='6.500' stroke-width='1.6' stroke-opacity='.8'/>${drawn}</svg>`);
+}
+export function shoulderCss(): string {
+  const rule = (word: string, ends: string[], from = '') => `${ends.map((e) => ['.', '_sm.', '_md.', '_lg.', '_soft.', '_click.'].map((z) => `img[src*="glyphs/${from}"][src*="_${e}${z}"]:not(#scs)${from ? ':not(#scs)' : ''}`).join(', ')).join(', ')} { content: ${keyCap(word)} !important; filter: none !important; }`;
+  return [rule('LB', ['l1', 'lb']), rule('RB', ['r1', 'rb']), rule('LT', ['l2', 'lt']), rule('RT', ['r2', 'rt']),
+    ...([['L1', ['l1', 'lb']], ['R1', ['r1', 'rb']], ['L2', ['l2', 'lt']], ['R2', ['r2', 'rt']]] as [string, string[]][]).map(([w, e]) => rule(w, e, 'ps')),
+    ...([['L', ['l']], ['R', ['r']], ['ZL', ['l2']], ['ZR', ['r2']]] as [string, string[]][]).map(([w, e]) => rule(w, e, 'switch'))].join('\n');
 }
 
 export function footerCss(): string {

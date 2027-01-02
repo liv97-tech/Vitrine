@@ -6,6 +6,7 @@ import { Icon } from './Icon';
 import type { IconName } from './icons';
 import { LightMode, MODES, glowOf } from './lights';
 import { Picture } from './Picture';
+import { knownSpot, spotStyle } from './heroSpot';
 import { Settings, useSettings } from './settings';
 import { Game, artFor, recentGames } from './steam';
 import { TILE_STYLES, TileStyle, shapeAbove, shapeOf } from './tiles';
@@ -18,7 +19,9 @@ export type Scene = 'home' | 'hub' | 'bar' | 'library' | 'downloads' | 'install'
 export interface Spot { of: string; scene: Scene; label: string; hint: string }
 
 const pic = (kind: 'hero' | 'wide' | 'tall', g?: Game) => (g ? artFor(g)[kind] : []);
-const Art = ({ g, kind, className = '' }: { g?: Game; kind: 'hero' | 'wide' | 'tall'; className?: string }) => <div className={`pv-art ${className}`}>{g && <Picture sources={pic(kind, g)} />}</div>;
+const Art = ({ g, kind, className = '', style }: { g?: Game; kind: 'hero' | 'wide' | 'tall'; className?: string; style?: CSSProperties }) => <div className={`pv-art ${className}`}>{g && <Picture sources={pic(kind, g)} style={style} />}</div>;
+/** A game whose large picture comes closer, to show that; without one, a picture that is made to. */
+const closer = (games: Game[]) => games.map((g) => ({ g, spot: pic('hero', g).map((u) => knownSpot(u)).find((s) => s && s.zoom > 1.05) })).sort((a, b) => (b.spot?.zoom ?? 1) - (a.spot?.zoom ?? 1))[0];
 
 function Bar({ s, on, of }: { s: Settings; on?: boolean; of?: string }) {
   if (!s.topBar) return null;
@@ -27,12 +30,13 @@ function Bar({ s, on, of }: { s: Settings; on?: boolean; of?: string }) {
 }
 const Hints = ({ s, text }: { s: Settings; text: string }) => <div className={`pv-hints${s.glassFooter ? ' pv-clear' : ' pv-flat'}`}><b>A</b>{text}</div>;
 
-function Home({ s, games, of }: { s: Settings; games: Game[]; of: string }) {
+function Home({ s, games: all, of }: { s: Settings; games: Game[]; of: string }) {
+  const near = of === 'heroCrop' ? closer(all) : undefined, games = near ? [near.g, ...all.filter((x) => x !== near.g)] : all;
   const top = s.homeLayout === 'top', shape = top ? shapeAbove(s.tileSize) : shapeOf(s.tileStyle, s.tileSize), g = games[0], big = s.moments && /^(moments|goMiddle)$/.test(of);
   const [w, h] = big ? shape.large : shape.open, size = ([a, b]: readonly [number, number]) => ({ width: `${a / 10}em`, height: `${b / 10}em` });
   const picture = (x: Game, open: boolean) => <Art g={x} kind={shape.picture === 'wide' || (open && shape.picture === 'opens') || (open && big) ? 'wide' : 'tall'} />;
   return <>
-    <Art g={g} kind="hero" className={`pv-hero${s.heroZoom && s.animations ? ' pv-zoom' : ''}`} /><div className="pv-shade" />
+    <Art g={g} kind="hero" className={`pv-hero${s.heroZoom && s.animations && !near ? ' pv-zoom' : ''}`} style={near && s.heroCrop ? spotStyle(near.spot ?? { zoom: 1.3, side: 0.5 }) : undefined} /><div className="pv-shade" />
     {of === 'hideTop' || !s.topBar ? !s.hideTop && <div className="pv-top"><Icon name="search" />Search</div> : null}
     {(of !== 'hideTop' || s.hideTop) && <Bar s={s} on={of === 'barHide'} of={of} />}
     <div className="pv-time">21:40</div>
@@ -78,12 +82,12 @@ const Install = ({ s, games }: { s: Settings; games: Game[] }) => <><Art g={game
 
 const GAME = ['#5B45C8', '#C8459A', '#FF5A5A', '#FFA04A']; // as from a picture of an evening
 function Quick({ s, games, of }: { s: Settings; games: Game[]; of: string }) {
-  const game = of === 'liveGlass' || of === 'quickFrost', gpu = of === 'quickGpu', tabs: IconName[] = ['bell', 'settings', 'bar', 'panel', 'help'];
+  const game = of === 'liveGlass' || of === 'quickFrost', gpu = of === 'quickGpu', tabs = ([['0', 'bell'], ['3', 'friends'], ['4', 'settings'], ['5', 'bar'], ['7', 'music'], ['999', 'panel'], ['6', 'help']] as [string, IconName][]).filter(([id]) => !s.quickHidden.includes(id));
   const lit = /^lights/.test(of);
-  const at = of === 'quickSmart' && s.quickSmart ? 0 : gpu ? 2 : 1;
+  const at = of === 'quickSmart' && s.quickSmart ? 0 : gpu ? 2 : 1, lies = ['0', '4', '5'][at];
   return <><Art g={games[0]} kind="hero" className="pv-hero" />{!game && <div className="pv-shade" />}
     <div className={`pv-quick${s.floatQuick ? '' : ' pv-flatq'}${s.floatQuick && s.quickTabs === 'side' ? ' pv-beside' : ''}`} style={{ '--q': game ? (s.quickFrost ? 0.45 : 0.9 - s.liveGlass / 100) : undefined, '--qb': game && !s.quickFrost ? 'none' : undefined } as CSSProperties}>
-      <div className="pv-rail">{tabs.map((t, i) => <i key={t} className={i === at ? 'pv-now' : ''}><Icon name={t} /></i>)}</div>
+      <div className="pv-rail">{tabs.map(([id, t]) => <i key={t} className={id === lies ? 'pv-now' : ''}><Icon name={t} /></i>)}</div>
       <div className={`pv-card${s.quickAdaptive ? '' : ' pv-tall'}`}>
         {at === 0 ? <><b>Notifications</b><p /><p /></> : gpu ? <><b>Performance</b>{s.quickGpu ? <div className="pv-tiles"><span>46°</span><span>8 W</span><span>Off</span><span>1%</span></div> : <p />}<p /><p /></> : <>
           <b>Quick Settings</b>
@@ -123,13 +127,13 @@ const Art2 = ({ s, games }: { s: Settings; games: Game[] }) => <><div className=
 
 const SCENES: Record<Scene, (p: { s: Settings; games: Game[]; of: string }) => any> = { home: Home, hub: HubScene, bar: Home, library: Library, downloads: Downloads, install: Install, quick: Quick, pause: Pause, load: Load, saved: Saved, clock: Clock, welcome: Welcome, sound: Sound, menu: Menu, keys: Keys, art: Art2, page: Page };
 /** What has to be on for a setting to be seen. */
-const NEEDS: Record<string, Partial<Settings>> = { tileStyle: { homeLayout: 'classic' }, liveGlass: { quickFrost: false }, pulse: { glow: true }, goMiddle: { moments: true }, pauseLive: { pauseFrame: true }, intro: { curtain: true } };
+const NEEDS: Record<string, Partial<Settings>> = { tileStyle: { homeLayout: 'classic' }, liveGlass: { quickFrost: false }, pulse: { glow: true }, moments: { homeLayout: 'classic' }, goMiddle: { moments: true, homeLayout: 'classic' }, heroCrop: { homeLayout: 'top' }, pauseLive: { pauseFrame: true }, intro: { curtain: true } };
 const FIRST: Spot = { of: '', scene: 'home', label: 'Your look', hint: 'Go through the list to see what each option does.' };
 
 /** What a setting can be, where it isn't on or off: a few of its values, and how they are called. */
 const SOME: Record<string, [any, string][]> = {
   power: (Object.keys(POWER) as Power[]).map((k) => [k, POWER[k]]),
-  background: BACKGROUNDS.map((b) => [b.data, b.label]), corner: [[0, '0 px'], [14, '14 px'], [28, '28 px'], [40, '40 px']],
+  corner: [[0, '0 px'], [14, '14 px'], [28, '28 px'], [40, '40 px']],
   homeLayout: [['classic', 'Classic'], ['top', 'Games on top']],
   tileStyle: (Object.keys(TILE_STYLES) as TileStyle[]).map((k) => [k, TILE_STYLES[k].label]), tileSize: [[85, '85%'], [100, '100%'], [130, '130%']], games: [[5, '5'], [15, '15']],
   tileOpens: [['play', 'Plays it'], ['page', 'Opens its page']], quickTabs: [['top', 'Above'], ['side', 'Beside']], libraryColumns: [[5, '5'], [6, '6'], [8, '8']], soundVolume: [[20, '20%'], [100, '100%']],
@@ -153,8 +157,9 @@ function Screen() {
   const [turn, setTurn] = useState(0);
   useEffect(() => { setTurn(0); const t = setInterval(() => setTurn((n) => n + 1), /^(hub|homeLayout|barHide|intro|curtain)$/.test(spot.of) ? 5000 : 2200); return () => clearInterval(t); }, [spot.of]);
   const page = own.tabsHidden.includes(spot.of) || /^[A-Z]/.test(spot.of) && spot.scene === 'bar';
-  const ways: [any, string][] | null = SOME[spot.of] ?? (page || typeof (own as any)[spot.of] === 'boolean' ? [[true, 'On'], [false, 'Off']] : null), way = ways?.[turn % ways.length];
-  const s: Settings = !way ? own : page ? { ...own, tabsHidden: way[0] ? own.tabsHidden.filter((x) => x !== spot.of) : [...own.tabsHidden, spot.of] } : { ...own, [spot.of]: way[0], ...NEEDS[spot.of] };
+  const mark = /^quick-(\d+)$/.exec(spot.of)?.[1];
+  const ways: [any, string][] | null = SOME[spot.of] ?? (page || mark || typeof (own as any)[spot.of] === 'boolean' ? [[true, 'On'], [false, 'Off']] : null), way = ways?.[turn % ways.length];
+  const s: Settings = !way ? own : mark ? { ...own, quickHidden: way[0] ? own.quickHidden.filter((x) => x !== mark) : [...own.quickHidden, mark] } : page ? { ...own, tabsHidden: way[0] ? own.tabsHidden.filter((x) => x !== spot.of) : [...own.tabsHidden, spot.of] } : { ...own, [spot.of]: way[0], ...NEEDS[spot.of] };
   // The list goes by under it. It fades out there instead of being covered, so that the panel's own glass stays whole.
   useEffect(() => {
     const el = ref.current!, doc = el.ownerDocument, win = doc.defaultView!; let asked = 0;
@@ -204,7 +209,7 @@ const previewCss = `
 .pv-way { float: right; font-size: 11px; line-height: 1.2; font-weight: 600; padding: 2px 9px; border-radius: 10px; background: #fff; color: #15171f; } .pv-way.pv-no { background: rgba(255,255,255,.16); color: #fff; }
 .pv-says { min-height: 46px; margin-top: 8px; font-size: 12px; line-height: 1.35; color: rgba(255,255,255,.88); } .pv-says b { display: block; font-size: 13px; color: #fff; font-weight: 600; }
 .pv-art { position: relative; overflow: hidden; background: linear-gradient(135deg, #47405c, #2a2f45); } .pv-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.pv-hero, .pv-shade, .pv-dim, .pv-plain, .pv-black, .pv-night { position: absolute; inset: 0; } .pv-hero img { object-position: center 20%; }
+.pv-hero, .pv-shade, .pv-dim, .pv-plain, .pv-black, .pv-night { position: absolute; inset: 0; } .pv-hero img { position: absolute; object-position: center 20%; }
 .pv-shade { background: linear-gradient(transparent 35%, color-mix(in srgb, var(--b) 90%, #000)); } .pv-dim { background: rgba(0,0,0,.4); } .pv-black { background: #000; }
 .pv-plain { background: radial-gradient(circle at 75% 30%, rgba(120,70,60,.55), transparent 55%), radial-gradient(circle at 20% 80%, rgba(80,60,140,.5), transparent 55%), var(--b); } .pv-night { background: radial-gradient(circle at 50% 45%, #3a3350, #0c0b12 70%); }
 .pv-zoom img { animation: pv-zoom 6s ease-in-out infinite alternate; } @keyframes pv-zoom { to { transform: scale(1.14) } } .pv-blur img { filter: blur(1.6em); scale: 1.08; } .pv-moves img { animation: pv-move 4s ease-in-out infinite alternate; } @keyframes pv-move { from { transform: translateX(-3%) } to { transform: translateX(3%) } }
