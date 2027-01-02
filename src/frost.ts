@@ -3,7 +3,7 @@ import { keepMoment } from './moments';
 import { report } from './report';
 import { toneOf } from './tone';
 import { getSettings } from './settings';
-import { onSideMenu, runningIds } from './steam';
+import { frontGame, onSideMenu, overGame } from './steam';
 
 /*
  * Frosted glass over a running game. One window can't blur what lies in another, so Quick Access gets the game as it was when it
@@ -37,12 +37,12 @@ export function watchFrost(): () => void {
   const off = onSideMenu((side) => {
     const mine = ++turn;
     if (side !== 2) { put(null); return; }
-    const { quickFrost, floatQuick, moments } = getSettings(), id = runningIds()[0], frosted = quickFrost && floatQuick;
+    const { quickFrost, floatQuick } = getSettings(), id = frontGame(), frosted = quickFrost && floatQuick, moments = getSettings().moments && overGame();
     if (!id || !(frosted || moments)) return;
     const from = Date.now();
     grabFrame(true).then(async (url) => {
       if (!url) return;
-      const [frost] = await Promise.all([frosted ? blurred(url) : null, keepMoment(id, url)]);
+      const [frost] = await Promise.all([frosted ? blurred(url) : null, moments && keepMoment(id, url)]);
       dropFrame();
       if (!frost) return;
       if (mine !== turn) return;

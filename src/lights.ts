@@ -86,11 +86,16 @@ export const softLights = (on: boolean) => { if (dim !== on) { dim = on; apply()
 
 const LOOK = 600;
 export function hookLights(): () => void {
-  let game = 0, was = '', count = getSettings().lightsCount, ended = false, busy = false, next: any = null;
+  let game = 0, was = '', count = getSettings().lightsCount, ended = false, busy = false, next: any = null, missed = 0, resend: any = 0, later: any = 0, looks = 0, sought = 0;
   const push = async () => {
     if (busy) return;
     busy = true;
-    try { while (next && !ended) { const now = next; next = null; await send(now); } } catch (e) { report('Lights', String(e)); } finally { busy = false; }
+    try { while (next && !ended) { const now = next; next = null; if (!(await send(now))) throw new Error('not taken'); missed = 0; } } catch (e) {
+      report('Lights', String(e));
+      // The strip doesn't show it: the same colours count as new again.
+      was = '';
+      if (!ended && ++missed < 5) { clearTimeout(resend); resend = setTimeout(() => apply(), 3000); }
+    } finally { busy = false; }
   };
   apply = () => {
     const s = getSettings();
@@ -108,8 +113,11 @@ export function hookLights(): () => void {
     if (!state.there || !s.lights || !s.lightsOn || s.lightsMode !== 'game') return;
     const id = runningIds()[0] ?? remembered() ?? recentGames(1)[0]?.appid;
     if (!id || id === game) return;
+    if (id !== sought) { sought = id; looks = 0; }
     game = id;
-    coloursFor(id).then((of) => { if (game === id && !ended) { tell(of); apply(); } }, (e) => report('Lights', String(e)));
+    // Right after the start there may be no artwork yet: asked again a few times.
+    const retry = () => { if (!ended && game === id && ++looks < 6) { clearTimeout(later); later = setTimeout(() => { if (game === id) { game = 0; look(); } }, 4000); } };
+    coloursFor(id).then((of) => { if (game !== id || ended) return; tell(of); apply(); if (!found.has(id)) retry(); }, (e) => { report('Lights', String(e)); retry(); });
   };
   let tries = 0, again: any = 0;
   const ask = () => thereNow().then((there) => {
@@ -121,5 +129,5 @@ export function hookLights(): () => void {
   const timer = setInterval(look, LOOK), stop = onSettings(() => { look(); apply(); });
   let sleeps: any;
   try { sleeps = (window as any).SteamClient?.User?.RegisterForPrepareForSystemSuspendProgress?.(() => { if (state.there && getSettings().lights) rest().catch(() => {}); }); } catch { /* then they stay on */ }
-  return () => { ended = true; apply = () => {}; clearInterval(timer); clearTimeout(again); stop(); try { sleeps?.unregister?.(); } catch { /* gone already */ } };
+  return () => { ended = true; apply = () => {}; clearInterval(timer); clearTimeout(again); clearTimeout(resend); clearTimeout(later); stop(); try { sleeps?.unregister?.(); } catch { /* gone already */ } };
 }

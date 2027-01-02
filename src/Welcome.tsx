@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HEARD } from './ClockScreen';
-import { CALL, COMES, W, H, call, dust } from './dust';
+import { CALL, COMES, W, H, call, dust, quiet } from './dust';
 import { BH, BW, grain, lights } from './frostBack';
 import { report } from './report';
 import { getSettings, useSettings } from './settings';
@@ -57,7 +57,8 @@ function Welcome({ gone, me }: { gone: () => void; me: Me }) {
   const layer = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const back = useRef<HTMLCanvasElement>(null), rings = useRef<HTMLCanvasElement>(null);
   const [leaving, setLeaving] = useState(false), [failed, setFailed] = useState(''), [now, setNow] = useState(() => new Date()), [dim, setDim] = useState(false), [pane, setPane] = useState('');
-  const first = useRef(me.face);
+  const first = useRef(me.face), rest = useRef(false);
+  rest.current = dim;
   const face = me.face && failed === me.face ? me.face.replace('_full', '') : me.face;
   const leave = useRef(() => {});
   leave.current = () => { if (dismiss) left = Date.now(); dismiss = null; setLeaving(true); };
@@ -88,6 +89,8 @@ function Welcome({ gone, me }: { gone: () => void; me: Me }) {
       if (t - behind > 0.1) { behind = t; lights(b, t); }
       // Every picture while the ring is drawn; then 60 in a second will do, also on a faster TV.
       if (t < 2 || t - last > 0.0145) { last = t; dust(c, t, 0.25, 1.15, 146); call(o, t - COMES - 1.1); }
+      // Nobody has come for a while: it stands still once the ring is gone, rather than drawing all night. The clock goes on.
+      if (rest.current && quiet(t - COMES - 1.1)) { report('Welcome back', 'stands still'); return; }
       if (!calm) frame = win.requestAnimationFrame(draw);
     };
     draw(from);

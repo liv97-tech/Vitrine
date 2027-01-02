@@ -5,7 +5,7 @@ import { storeArt, storeNumber } from './store';
 /** Picks the sharpest background a game has, by looking at the pictures themselves rather than trusting their names. */
 
 const SHARP = 1500; // library heroes are 1920 or 3840 wide, banners only 460 or 920
-export interface Hero { url: string; soft: boolean }
+export interface Hero { url: string; soft: boolean; /** Picked by you, in SteamGridDB say. */ own?: boolean }
 const known = new Map<string, Promise<Hero | null>>();
 
 const width = (url: string) => new Promise<number>((done) => {
@@ -22,7 +22,8 @@ async function pick(urls: string[]): Promise<Hero | null> {
   for (const url of urls) {
     const w = await width(url);
     // A hero you chose yourself always wins, whatever its size.
-    if (w >= SHARP || (w > 0 && url.includes('/customimages/') && /_hero\./.test(url))) return { url, soft: w < 1000 };
+    const own = w > 0 && url.includes('/customimages/') && /_hero\./.test(url);
+    if (w >= SHARP || own) return { url, soft: w < 1000, own };
     if (w > most) { most = w; best = { url, soft: w < 1000 }; }
   }
   return best;
@@ -47,7 +48,7 @@ async function store(g: Game, kind: 'hero' | 'logo'): Promise<string[]> {
 
 export async function heroFor(g: Game): Promise<Hero | null> {
   const first = await sharpest(artFor(g).hero);
-  if (first && !first.soft) return first;
+  if (first && (first.own || !first.soft)) return first;
   const more = await store(g, 'hero');
   const second = more.length ? await sharpest(more) : null;
   return second && !second.soft ? second : first ?? second;

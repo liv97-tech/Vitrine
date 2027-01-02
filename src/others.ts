@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { report } from './report';
-import { gameById } from './steam';
+import { gameById, playingNow } from './steam';
 import { STORES, appidOf, hasUnifideck } from './stores';
 
 /** What Unifideck is downloading from other stores. It is asked the way its own panel asks it, and only while somebody is looking. */
@@ -37,7 +37,7 @@ async function read(): Promise<Other[]> {
 const listeners = new Set<(l: Other[]) => void>();
 let timer: any, wanted = new Map<object, number>(), busy = false;
 async function tick() {
-  if (busy) return;
+  if (busy || playingNow()) return;
   busy = true;
   try { last = await read(); report("Other stores' downloads", `${last.filter((x) => x.state === 'running' || x.state === 'queued').length} open, ${last.length} in all`); listeners.forEach((l) => l(last)); }
   catch (e) { report("Other stores' downloads", String(e)); if (last.length) { last = []; listeners.forEach((l) => l(last)); } }

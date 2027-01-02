@@ -168,6 +168,8 @@ export function overBar(doc: Document, css: string): Over {
   /** Steam's own menu again, because something here doesn't work as expected. */
   const giveUp = (why: string) => {
     given = why;
+    chosen = ['gaveup'];
+    doc.documentElement.setAttribute('data-scs-gaveup', '');
     on = false;
     doc.documentElement.removeAttribute(HIDE);
     root.remove();
@@ -236,6 +238,7 @@ export function overBar(doc: Document, css: string): Over {
     take: () => chosen.splice(0),
     about: () => win.innerWidth + 'x' + win.innerHeight + ' of ' + (win.screen ? win.screen.width : '?') + ', opened ' + times + ', heard ' + (Object.keys(heard).map((k) => k.replace('vgp_on', '') + ' ' + heard[k]).join(' ') || 'nothing') + (given ? ', gave up: ' + given : ''),
     stop: () => {
+      doc.documentElement.removeAttribute('data-scs-gaveup');
       win.removeEventListener('resize', settle);
       Object.keys(NAMES).forEach((name) => win.removeEventListener(name, listen, true));
       watch.disconnect();

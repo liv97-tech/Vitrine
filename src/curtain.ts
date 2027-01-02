@@ -130,7 +130,10 @@ async function comeBack(game: Game) {
 }
 
 /** Starts a game once its artwork covers the screen, so Steam changes pages behind it. */
+let begun = { id: 0, at: 0 };
 export function launch(game: Game, run: () => void) {
+  if (begun.id === game.appid && Date.now() - begun.at < 2000) return; // pressed twice
+  begun = { id: game.appid, at: Date.now() };
   if (!getSettings().curtain) { run(); return; }
   opening(game);
   setTimeout(run, getSettings().animations ? FADE_IN + 25 : 0);

@@ -101,6 +101,8 @@ function kinds(doc: Document): HTMLCanvasElement {
  * the picture and its ring, between the logo and the first, and from ring to ring. `t` in seconds, in a square of `CALL`.
  */
 export const CALL = 360, GAP = 22, LOGO = 42, EVERY = 3;
+/** Between two rings: nothing of them is to be seen. */
+export const quiet = (t: number) => t > 0 && t % EVERY > 2.4;
 export function call(c: CanvasRenderingContext2D, t: number) {
   const size = c.canvas.width / CALL;
   c.setTransform(size, 0, 0, size, 0, 0);

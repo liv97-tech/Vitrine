@@ -13,6 +13,7 @@ import { openDownloads } from './pages';
 import { report } from './report';
 import { setSettings, useSettings } from './settings';
 import { Game, Shelf, artFor, countInstalled, gameById, install, installed, isShortcut, notHere, onThisPc, openPage, runningIds, shelves, showAgain, usePoll } from './steam';
+import { Empty } from './Safe';
 import { onBumper, select, toBar } from './tabs';
 import { Sign } from './signs';
 import { still } from './styles';
@@ -101,7 +102,7 @@ export function Library() {
   const side = useFollow();
   const entered = useRef(true);
 
-  if (!lists.length) throw new Error('no games known'); // the boundary shows Steam's own library
+  if (!lists.length) throw new Empty('no games known'); // Safe shows Steam's own library until there are some
   const shelf = lists.find((l) => l.id === shelfId) ?? lists[0];
   const games = useMemo(() => {
     const words = plainText(query).split(/\s+/).filter(Boolean);

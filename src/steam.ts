@@ -217,6 +217,13 @@ const READY = 11; // "ready to start"
 const closed = (o: any) => (o?.local_per_client_data ?? o?.per_client_data?.[0])?.display_status === READY;
 export const runningIds = (): number[] => attempt(() => Array.from(Router.RunningApps ?? []).filter((o) => !closed(o)).map((o: any) => o.appid), []);
 
+/**
+ * The one of them in front. Steam keeps that first in its list; only on the desktop, where each game has an overlay of its own, the overlay
+ * in use knows better.
+ */
+export const frontGame = (): number => { const ids = runningIds(), own = attempt(() => Number(front()?.MainRunningAppID) || 0, 0); return ids.includes(own) ? own : ids[0] ?? 0; };
+/** The game itself is what lies behind a menu, and not a page of Steam's. */
+export const overGame = (): boolean => runningIds().length > 0 && currentPath().startsWith('/apprunning');
 /** A game is in front and no menu is open: nothing on Steam's pages can be seen, so nothing there is read either. */
 export const playingNow = () => attempt(() => runningIds().length > 0 && anyMenu() === 0 && currentPath().startsWith('/apprunning'), false);
 export function usePoll<T>(read: () => T, ms: number): T {

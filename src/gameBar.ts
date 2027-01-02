@@ -14,7 +14,7 @@ import { resting } from './guard';
 import { keepMoment } from './moments';
 import { report } from './report';
 import { getSettings, onSettings } from './settings';
-import { Game, artFor, closeGame, gameById, front, onAnyMenu, openController, openPage, play, runningIds } from './steam';
+import { Game, artFor, closeGame, gameById, front, frontGame, onAnyMenu, openController, openPage, overGame, play, runningIds } from './steam';
 import { panelCss } from './styles';
 import { barClearCss } from './barClear';
 import { kind, pauseHints } from './signs';
@@ -105,9 +105,10 @@ export function keepGameBar(main: Document): () => void {
   let link: Link | null = null, at: Document | null = null, stopped = false, busy = false, open = false, live = false, turn = 0, built: Built | null = null, frame = '', status: Status = { time: '', before: [], after: [] };
   const store = () => front()?.MenuStore;
   const wanted = () => { const s = getSettings(); return !stopped && s.oneBar && s.topBar && s.gameBar && s.steamMenu && runningIds().length > 0; };
+  let sheet = '', gave = 0;
   const css = () => `${colorCss()}${panelCss}${barCss()}${dropCss}${overCss}${barClearCss(getSettings().barClear, '.scs-over-hints')}`;
   const fresh = () => {
-    const g = gameById(runningIds()[0]);
+    const g = gameById(frontGame());
     if (!g) return null;
     const now = readStatus(main);
     // While a game covers Steam its own bar may be put away. What it last showed is still the best there is.
@@ -119,18 +120,20 @@ export function keepGameBar(main: Document): () => void {
   const drop = () => { const was = link; link = null; try { was?.stop(); } catch { /* its window went with the game */ } cover(main, false); };
   const note = async () => { if (link) report('In-game bar', `${link.how}, ${await link.about()}`); };
 
-  const check = async () => {
+  const check = async (anew = false) => {
     if (busy) return;
     busy = true;
     try {
-      if (!wanted()) { if (link) { await note(); drop(); } return; }
-      if (link && (link.css !== css() || !(await link.alive()))) drop();
+      if (!wanted()) { if (link) { await note(); drop(); } if (!runningIds().length) { gave = 0; lame = false; } return; }
+      // During play it only has to be there. What it shows is put together as the menu opens.
+      if (!anew && link && resting() && !link.how.startsWith('from afar') && at === menuDocument(main) && (await link.alive())) return;
+      if (link && (link.css !== (sheet = css()) || !(await link.alive()))) drop();
       const doc = menuDocument(main);
       // Once Steam's window can be held directly there is no need to work from afar.
       if (link && doc && (link.how.startsWith('from afar') || at !== doc)) drop();
       if (!link) {
         at = doc;
-        link = doc ? near(doc, css()) : await far(css());
+        link = doc ? near(doc, sheet || css()) : await far(sheet || css());
         if (!link) { report('In-game bar', "Steam's menu window not found"); return; }
         if (stopped) { drop(); return; }
         if (open) show();
@@ -139,7 +142,7 @@ export function keepGameBar(main: Document): () => void {
       await note();
     } catch (e) { report('In-game bar', String(e)); drop(); } finally { busy = false; }
   };
-  let kindNow = '';
+  let kindNow = '', lame = false;
   let endWifi: (() => void) | undefined, often: ReturnType<typeof setInterval> | undefined;
   const again = () => { if (link && fresh()) link.call('update', built!.model); };
   /** A menu whose rows change by themselves was opened or closed. */
@@ -147,9 +150,17 @@ export function keepGameBar(main: Document): () => void {
     clearInterval(often); endWifi?.(); endWifi = undefined;
     if (on) { if (key === 'wifi') endWifi = watchWifi(); often = setInterval(again, 700); }
   };
+  /** Steam's own menu is used instead. The game behind it is as Steam has it, and the next time the menu opens the bar gets another chance, twice. */
+  const gaveUp = () => {
+    gave++; lame = true; turn++;
+    endLive(); live = false; frame = '';
+    liveMenu('', false); away(false); cover(main, false);
+    note();
+  };
   const act = (what: string) => {
     const menu = /^(\w+)\/([+-])$/.exec(what);
     if (menu) return liveMenu(menu[1], menu[2] === '+');
+    if (what === 'gaveup') { gaveUp(); return; }
     report('In-game choice', what);
     const run = built?.act.get(what);
     try { run?.(); } catch (e) { report('In-game choice', `${what}: ${e}`); }
@@ -169,19 +180,21 @@ export function keepGameBar(main: Document): () => void {
   /** The game itself, live, or a picture of it, which comes a moment after the bar and fades in behind it. Home gets its picture either way. */
   const picture = async () => {
     frame = ''; live = false;
-    const mine = ++turn, { pauseFrame, moments } = getSettings(), id = runningIds()[0], here = () => mine === turn && open && !stopped;
+    const mine = ++turn, { pauseFrame, moments } = getSettings(), id = frontGame(), stoppedAt = moments && overGame(), here = () => mine === turn && open && !stopped;
     const alive = goLive().then((ok) => { if (!ok || !here()) return false; live = true; cover(main, 'live'); again(); return true; });
-    const url = await grabFrame(pauseFrame || moments);
+    const url = await grabFrame(pauseFrame || stoppedAt);
     if (!url) return;
-    await keepMoment(id, url);
+    if (stoppedAt) await keepMoment(id, url); // opened over a page of Steam's, the picture would show that
     if (!pauseFrame || !here() || (await alive && await seen(url)) || !here()) return;
     if (live) { live = false; endLive(); cover(main, true); }
     frame = (await grabFrame(true)) || url;
     if (here()) again();
   };
-  const show = () => { if (link && fresh()) { away(true); cover(main, live ? 'live' : true); link.call('show', built!.model); listen(); } };
+  const show = () => { if (link && !lame && fresh()) { away(true); cover(main, live ? 'live' : true); link.call('show', built!.model); listen(); } };
   const off = onAnyMenu((side) => {
     open = side === MAIN && wanted();
+    if (open && lame && gave < 3) { lame = false; drop(); }
+    if (open && lame) return; // Steam's menu, for as long as this game runs
     if (open) { picture().catch((e) => report('Picture of the game', String(e))); if (link && (!at || at === menuDocument(main))) show(); else check(); return; }
     turn++; endLive(); live = false; liveMenu('', false);
     if (side !== MAIN) { if (frame || getSettings().moments) { frame = ''; dropFrame(); } link?.hide(); clearInterval(pulse); away(false); cover(main, false); if (link) note(); }
@@ -189,7 +202,7 @@ export function keepGameBar(main: Document): () => void {
   // During play only now and then, to be ready when the button is pressed.
   let beat = 0;
   const timer = setInterval(() => { if (link && resting() && ++beat % 5) return; check(); }, 1500);
-  const offSettings = onSettings(() => { check(); });
+  const offSettings = onSettings(() => { check(true); });
   check();
   return () => { stopped = true; liveMenu('', false); endLive(); off(); offSettings(); clearInterval(timer); clearInterval(pulse); drop(); };
 }

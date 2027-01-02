@@ -1,8 +1,9 @@
 import { Focusable, NavEntryPositionPreferences } from '@decky/ui';
 import { lookAhead } from './quickPanes';
+import { Empty, Safe } from './Safe';
 import { shell } from './shell';
-import { Component, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { failed, isOff } from './guard';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { isOff } from './guard';
 import { Icon } from './Icon';
 import { Hero, getReady, heroFor } from './hero';
 import { Hub, hubCss } from './Hub';
@@ -96,7 +97,7 @@ function Home() {
   useEffect(() => { const t = setTimeout(() => game && settings.hub && readyHub(game), 500); return () => clearTimeout(t); }, [game?.appid, settings.hub]);
   useEffect(() => { if (!open) setHub(null); else if (game && hubOf()?.id !== game.appid) setHub({ id: game.appid, card: null }); }, [open, game?.appid]);
 
-  if (!game) throw new Error('no recent games'); // the boundary shows Steam's own Home
+  if (!game) throw new Empty('no recent games'); // Safe shows Steam's own Home until there are some
 
   const select = (g: Game) => { remember(g.appid); setSelected(g.appid); };
   const isRunning = live0;
@@ -168,15 +169,7 @@ function Home() {
   );
 }
 
-/** Any failure puts Steam's own Home back rather than leaving an empty screen. */
-class Safe extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(e: Error) { failed('home', e); }
-  render() { return this.state.failed ? this.props.fallback : this.props.children; }
-}
-
 export function HomeSwitch({ original }: { original: ReactNode }) {
   const { home } = useSettings();
-  return shell(home && !isOff('home') ? <Safe fallback={original}><Home /></Safe> : original);
+  return shell(home && !isOff('home') ? <Safe part="home" fallback={original} ready={() => recentGames(1).length > 0}><Home /></Safe> : original);
 }

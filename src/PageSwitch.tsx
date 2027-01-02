@@ -1,8 +1,10 @@
-import { Component, ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { DownloadsPage } from './DownloadsPage';
 import { Library } from './Library';
 import { onPlain, openSteams, plainNow, wantsPlain } from './pages';
-import { failed, isOff } from './guard';
+import { isOff } from './guard';
+import { Safe } from './Safe';
+import { shelves } from './steam';
 import { shell } from './shell';
 import { useSettings } from './settings';
 
@@ -12,13 +14,6 @@ type Which = 'library' | 'downloads';
 function Leave({ to }: { to: Which }) {
   useEffect(() => { const t = setTimeout(() => openSteams(to), 0); return () => clearTimeout(t); }, []);
   return null;
-}
-
-class Safe extends Component<{ which: Which; fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(e: Error) { failed(this.props.which, e); }
-  render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
 /**
@@ -32,5 +27,5 @@ function Page({ which, original }: { which: Which; original?: ReactNode }) {
   useEffect(() => (original === undefined ? undefined : onPlain((asked) => { if (asked === which) setPlain(true); })), []);
   const steams = original === undefined ? <Leave to={which} /> : original;
   if (plain || isOff(which) || !(which === 'library' ? s.ownLibrary : s.ownDownloads)) return shell(steams);
-  return shell(<Safe which={which} fallback={steams}>{which === 'library' ? <Library /> : <DownloadsPage />}</Safe>);
+  return shell(<Safe part={which} fallback={steams} ready={() => which !== 'library' || shelves().length > 0}>{which === 'library' ? <Library /> : <DownloadsPage />}</Safe>);
 }

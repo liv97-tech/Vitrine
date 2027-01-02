@@ -15,7 +15,7 @@ import { barClearCss } from './barClear';
 import { report } from './report';
 import { getSettings, useSettings } from './settings';
 import { grabFrame } from './frame';
-import { Game, artFor, closeGame, currentPath, gameById, modalOpen, onSideMenu, openController, openPage, play, runningIds, underBar, usePoll } from './steam';
+import { Game, artFor, closeGame, currentPath, gameById, modalOpen, onSideMenu, openController, openPage, overGame, play, runningIds, underBar, usePoll } from './steam';
 import { welcomeAnswers } from './Welcome';
 import { select, shownTabs, toGames, watchBumpers } from './tabs';
 
@@ -81,7 +81,7 @@ function answer(): boolean {
   // Steam may ask more than once for the same press.
   if (Date.now() - handled < 300) return true;
   // While a game runs only Steam's own menu can lie over it.
-  if (runningIds().length) { grabFrame(getSettings().pauseFrame || getSettings().moments); report('Home button', "Steam's menu, a game is running"); return false; }
+  if (runningIds().length) { grabFrame(getSettings().pauseFrame || (getSettings().moments && overGame())); report('Home button', "Steam's menu, a game is running"); return false; }
   if (modalOpen()) { report('Home button', "Steam's menu, a window is open"); return false; }
   handled = Date.now();
   if (underBar() && hubOf()) { wanted = handled; if (leaveHub()) return true; wanted = 0; } // the page below a game goes, and the bar comes with the first entry selected

@@ -86,7 +86,7 @@ const coveredCss = () => {
 ${at} ${header}, ${at} ${footer} { opacity: 0 !important; pointer-events: none !important; } /* the pause menu has hints of its own */
 /* The game itself is to be seen: nothing of Steam's lies over it. */
 [${COVERED}="live"]:not(#scs):not(#scs):not(#scs), [${COVERED}="live"]:not(#scs):not(#scs):not(#scs) body { background: transparent !important; }
-[${COVERED}="live"]:not(#scs):not(#scs):not(#scs) body > :not(.scs-over) { opacity: 0 !important; }
+[${COVERED}="live"]:not([data-scs-gaveup]):not(#scs):not(#scs):not(#scs) body > :not(.scs-over) { opacity: 0 !important; }
 ${at} ${footer}, ${at} ${footer}::before, ${at} ${footer}::after { background: transparent !important; backdrop-filter: none !important; box-shadow: none !important; border-color: transparent !important; }`;
 };
 
