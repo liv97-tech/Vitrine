@@ -8,6 +8,8 @@ import { getSettings } from './settings';
 import { Game, artFor, gameById, installer } from './steam';
 import { LEAVE_MS, panelCss, still } from './styles';
 import { lift, undim } from './topLayer';
+import { comeBack } from './tabs';
+import { useGameGlass } from './coverTint';
 
 /*
  * The window that asks before a game is installed, wherever Install was pressed. Steam does all the work: its own store of installs says
@@ -18,14 +20,14 @@ const ASKING = 7; // Steam's number for "waiting for the choice of a drive"
 interface Request { eInstallState: number; rgApps: { nAppID: number; lDiskSpaceRequiredBytes: number }[]; nDiskSpaceRequired: number; nDiskSpaceAvailable: number; bCanChangeInstallFolder: boolean; iInstallFolder: number; iUnmountedFolder: number; bIsBackupInstall: boolean; strPeerContentServer: string }
 interface Drive { nFolderIndex: number; strUserLabel: string; strDriveName: string; nFreeSpace: number; bIsMounted: boolean; bIsFixed: boolean }
 
-const gb = (bytes: number) => { const n = bytes / 2 ** 30; return n < 1 ? `${Math.max(1, Math.round(bytes / 2 ** 20))} MB` : `${n.toLocaleString(undefined, { maximumFractionDigits: n < 100 ? 1 : 0 })} GB`; };
+export const gb = (bytes: number) => { const n = bytes / 2 ** 30; return n < 1 ? `${Math.max(1, Math.round(bytes / 2 ** 20))} MB` : `${n.toLocaleString(undefined, { maximumFractionDigits: n < 100 ? 1 : 0 })} GB`; };
 const nameOf = (d: Drive) => d.strUserLabel || (d.nFolderIndex === 0 ? 'Internal drive' : d.bIsFixed ? d.strDriveName || 'Drive' : 'SD card');
 
 function InstallPanel({ game, store, over, closeModal }: { game: Game; store: any; over: () => void; closeModal?: () => void }) {
   const [ask, setAsk] = useState<Request>(store.m_InstallManager);
   const [drives, setDrives] = useState<Drive[]>([]);
   const [leaving, setLeaving] = useState(false);
-  const { animations } = getSettings();
+  const { animations } = getSettings(), { tinted, glass } = useGameGlass(game);
   const layer = useRef<HTMLDivElement>(null);
   const answered = useRef(false);
   useLayoutEffect(() => { if (!layer.current) return; lift(layer.current); return undim(layer.current); }, []);
@@ -34,9 +36,10 @@ function InstallPanel({ game, store, over, closeModal }: { game: Game; store: an
     answered.current = true;
     over();
     after?.();
-    if (!animations) return closeModal?.();
+    const shut = () => { comeBack(layer.current?.ownerDocument); closeModal?.(); };
+    if (!animations) return shut();
     setLeaving(true);
-    setTimeout(() => closeModal?.(), LEAVE_MS);
+    setTimeout(shut, LEAVE_MS);
   };
   const cancel = () => leave(() => store.CancelRequestedInstall());
   useEffect(() => {
@@ -60,7 +63,7 @@ function InstallPanel({ game, store, over, closeModal }: { game: Game; store: an
       <style>{panelCss + installCss}</style>
       <div ref={layer} className="scs-layer">
         <div className={`scs-scrim scs-light${leaving ? ' scs-leaving' : ''}${still(animations)}`} onClick={cancel} />
-        <Focusable className={`scs-panel scs-game scs-install${leaving ? ' scs-leaving' : ''}${still(animations)}`} flow-children="column" navEntryPreferPosition={NavEntryPositionPreferences.PREFERRED_CHILD}
+        <Focusable className={`scs-panel scs-game scs-install${tinted}${leaving ? ' scs-leaving' : ''}${still(animations)}`} flow-children="column" style={glass} navEntryPreferPosition={NavEntryPositionPreferences.PREFERRED_CHILD}
           onCancelButton={cancel} onCancelActionDescription="Cancel">
           <div className="scs-icover"><Picture className="scs-iglow" sources={tall} /><div className="scs-iart"><span>{game.name}</span><Picture sources={tall} /></div></div>
           <div className="scs-iside">

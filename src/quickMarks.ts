@@ -4,7 +4,7 @@ import { getSettings } from './settings';
 export const PART = 'data-scs-float'; // "rail", "card", or "clear" for the boxes around both
 export const GROUP = 'data-scs-group'; // rows that lie together: "only", "first", "mid", "last"
 export const LIST = 'data-scs-list';
-export const DROP = 'data-scs-drop';
+export const DROP = 'data-scs-open'; // not "data-scs-drop": copies of 0.64 and before can still be listening after an update, and act only when they see that one
 export const TOPTAB = 'data-scs-toptab'; // Steam's icons, lying in a row above the page
 export const ROW = 'data-scs-toprow'; // the box around them, and those between it and the rail
 export const FIT = 'data-scs-fit';

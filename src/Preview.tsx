@@ -8,7 +8,7 @@ import { LightMode, MODES, glowOf } from './lights';
 import { Picture } from './Picture';
 import { Settings, useSettings } from './settings';
 import { Game, artFor, recentGames } from './steam';
-import { TILE_STYLES, TileStyle, shapeOf } from './tiles';
+import { TILE_STYLES, TileStyle, shapeAbove, shapeOf } from './tiles';
 
 /*
  * A small screen in Help, under "What options do". It shows the part of Steam that the selected option is about, and goes through what that
@@ -28,7 +28,7 @@ function Bar({ s, on, of }: { s: Settings; on?: boolean; of?: string }) {
 const Hints = ({ s, text }: { s: Settings; text: string }) => <div className={`pv-hints${s.glassFooter ? ' pv-clear' : ' pv-flat'}`}><b>A</b>{text}</div>;
 
 function Home({ s, games, of }: { s: Settings; games: Game[]; of: string }) {
-  const shape = shapeOf(s.tileStyle, s.tileSize), g = games[0], big = s.moments && /^(moments|goMiddle)$/.test(of);
+  const top = s.homeLayout === 'top', shape = top ? shapeAbove(s.tileSize) : shapeOf(s.tileStyle, s.tileSize), g = games[0], big = s.moments && /^(moments|goMiddle)$/.test(of);
   const [w, h] = big ? shape.large : shape.open, size = ([a, b]: readonly [number, number]) => ({ width: `${a / 10}em`, height: `${b / 10}em` });
   const picture = (x: Game, open: boolean) => <Art g={x} kind={shape.picture === 'wide' || (open && shape.picture === 'opens') || (open && big) ? 'wide' : 'tall'} />;
   return <>
@@ -36,9 +36,9 @@ function Home({ s, games, of }: { s: Settings; games: Game[]; of: string }) {
     {of === 'hideTop' || !s.topBar ? !s.hideTop && <div className="pv-top"><Icon name="search" />Search</div> : null}
     {(of !== 'hideTop' || s.hideTop) && <Bar s={s} on={of === 'barHide'} of={of} />}
     <div className="pv-time">21:40</div>
-    <div className="pv-low">
+    <div className={`pv-low${top ? ' pv-above' : ''}`}>
       {s.logos && g ? <Picture className="pv-logo" sources={artFor(g).logo} /> : <div className="pv-name">{g?.name ?? 'Your game'}</div>}
-      {!s.minimal && <div className="pv-sub">Jump back in</div>}
+      {!s.minimal && !top && <div className="pv-sub">Jump back in</div>}
       <div className="pv-row">
         <div className="pv-tile" style={size([w, h])}>
           {s.glow && <div className={`pv-glow${s.pulse && s.animations ? ' pv-pulse' : ''}`}>{picture(g, true)}</div>}{picture(g, true)}<span className="pv-ring" />
@@ -51,12 +51,14 @@ function Home({ s, games, of }: { s: Settings; games: Game[]; of: string }) {
   </>;
 }
 
+const HubCards = ({ games }: { games: Game[] }) => <div className="pv-hub"><div className="pv-pill pv-white">Play</div><div className="pv-cards"><div className="pv-glass"><small>Time played</small><strong>{Math.max(1, Math.round((games[0]?.minutes ?? 0) / 60))}</strong>hours</div>
+  <div className="pv-glass"><small>Achievements</small><span className="pv-round" /></div><Art g={games[0]} kind="wide" /><Art g={games[0]} kind="hero" /></div></div>;
 function HubScene({ s, games }: { s: Settings; games: Game[] }) {
+  if (s.homeLayout === 'top') return <div className={`pv-same${s.hub ? ' pv-down-here' : ''}`}><Home s={s} games={games} of="" />{s.hub && <HubCards games={games} />}</div>;
   return <div className={`pv-two-pages${s.hub ? ' pv-down' : ''}`}>
     <div><Home s={s} games={games} of="" /></div>
     <div><Art g={games[0]} kind="hero" className="pv-hero" /><div className="pv-shade" />
-      <div className="pv-hub"><div className="pv-pill pv-white">Play</div><div className="pv-cards"><div className="pv-glass"><small>Time played</small><strong>{Math.max(1, Math.round((games[0]?.minutes ?? 0) / 60))}</strong>hours</div>
-        <div className="pv-glass"><small>Achievements</small><span className="pv-round" /></div><Art g={games[0]} kind="wide" /><Art g={games[0]} kind="hero" /></div></div></div>
+      <HubCards games={games} /></div>
   </div>;
 }
 
@@ -121,13 +123,14 @@ const Art2 = ({ s, games }: { s: Settings; games: Game[] }) => <><div className=
 
 const SCENES: Record<Scene, (p: { s: Settings; games: Game[]; of: string }) => any> = { home: Home, hub: HubScene, bar: Home, library: Library, downloads: Downloads, install: Install, quick: Quick, pause: Pause, load: Load, saved: Saved, clock: Clock, welcome: Welcome, sound: Sound, menu: Menu, keys: Keys, art: Art2, page: Page };
 /** What has to be on for a setting to be seen. */
-const NEEDS: Record<string, Partial<Settings>> = { liveGlass: { quickFrost: false }, pulse: { glow: true }, goMiddle: { moments: true }, pauseLive: { pauseFrame: true }, intro: { curtain: true } };
+const NEEDS: Record<string, Partial<Settings>> = { tileStyle: { homeLayout: 'classic' }, liveGlass: { quickFrost: false }, pulse: { glow: true }, goMiddle: { moments: true }, pauseLive: { pauseFrame: true }, intro: { curtain: true } };
 const FIRST: Spot = { of: '', scene: 'home', label: 'Your look', hint: 'Go through the list to see what each option does.' };
 
 /** What a setting can be, where it isn't on or off: a few of its values, and how they are called. */
 const SOME: Record<string, [any, string][]> = {
   power: (Object.keys(POWER) as Power[]).map((k) => [k, POWER[k]]),
   background: BACKGROUNDS.map((b) => [b.data, b.label]), corner: [[0, '0 px'], [14, '14 px'], [28, '28 px'], [40, '40 px']],
+  homeLayout: [['classic', 'Classic'], ['top', 'Games on top']],
   tileStyle: (Object.keys(TILE_STYLES) as TileStyle[]).map((k) => [k, TILE_STYLES[k].label]), tileSize: [[85, '85%'], [100, '100%'], [130, '130%']], games: [[5, '5'], [15, '15']],
   tileOpens: [['play', 'Plays it'], ['page', 'Opens its page']], quickTabs: [['top', 'Above'], ['side', 'Beside']], libraryColumns: [[5, '5'], [6, '6'], [8, '8']], soundVolume: [[20, '20%'], [100, '100%']],
   lightsMode: (Object.keys(MODES) as LightMode[]).map((k) => [k, MODES[k][0]]), lightsCount: [[20, '20 lights'], [40, '40 lights'], [60, '60 lights']],
@@ -148,7 +151,7 @@ function Screen() {
   }, []);
   // It goes through what the setting can be, one after the other, and starts with the next: so the difference shows by itself.
   const [turn, setTurn] = useState(0);
-  useEffect(() => { setTurn(0); const t = setInterval(() => setTurn((n) => n + 1), /^(hub|barHide|intro|curtain)$/.test(spot.of) ? 5000 : 2200); return () => clearInterval(t); }, [spot.of]);
+  useEffect(() => { setTurn(0); const t = setInterval(() => setTurn((n) => n + 1), /^(hub|homeLayout|barHide|intro|curtain)$/.test(spot.of) ? 5000 : 2200); return () => clearInterval(t); }, [spot.of]);
   const page = own.tabsHidden.includes(spot.of) || /^[A-Z]/.test(spot.of) && spot.scene === 'bar';
   const ways: [any, string][] | null = SOME[spot.of] ?? (page || typeof (own as any)[spot.of] === 'boolean' ? [[true, 'On'], [false, 'Off']] : null), way = ways?.[turn % ways.length];
   const s: Settings = !way ? own : page ? { ...own, tabsHidden: way[0] ? own.tabsHidden.filter((x) => x !== spot.of) : [...own.tabsHidden, spot.of] } : { ...own, [spot.of]: way[0], ...NEEDS[spot.of] };
@@ -215,6 +218,9 @@ const previewCss = `
 .pv-row { display: flex; align-items: flex-end; gap: 1.6em; margin-top: 1.8em; } .pv-tile { position: relative; flex: none; transition: width .3s, height .3s; } .pv-tile > .pv-art { position: absolute; inset: 0; border-radius: calc(1.5em * var(--k)); } .pv-ring { position: absolute; inset: -.5em; border: .45em solid #fff; border-radius: calc(1.9em * var(--k)); }
 .pv-glow { position: absolute; inset: -1em; filter: blur(2.4em) saturate(1.6); opacity: .8; } .pv-glow .pv-art { position: absolute; inset: 0; } .pv-pulse { animation: pv-pulse 1.6s ease-in-out infinite alternate; } @keyframes pv-pulse { from { opacity: .35 } to { opacity: 1 } }
 .pv-two { position: absolute; left: 0; right: 0; bottom: 1.5em; display: flex; justify-content: center; gap: 1em; } .pv-two.pv-mid { bottom: 50%; translate: 0 50%; } .pv-two b { font-size: 1.9em; padding: .35em 1em; border-radius: min(2em, var(--p)); background: rgba(20,22,32,.7); } .pv-two b:first-child { background: #fff; color: #15171f; }
+.pv-low.pv-above { position: static; } .pv-above > :is(.pv-logo, .pv-name) { position: absolute; left: 6em; bottom: 9em; } .pv-above > .pv-row { position: absolute; left: 6em; top: 10em; margin: 0; align-items: flex-start; }
+.pv-same { position: absolute; inset: 0; } .pv-down-here > .pv-hub { animation: pv-below 5s ease-in-out infinite; } .pv-down-here :is(.pv-logo, .pv-name) { animation: pv-gone 5s ease-in-out infinite; } .pv-still .pv-down-here :is(.pv-logo, .pv-name) { opacity: 0; }
+@keyframes pv-below { 0%, 25% { opacity: 0; transform: translateY(8em) } 37%, 85% { opacity: 1; transform: none } 97%, 100% { opacity: 0; transform: translateY(8em) } } @keyframes pv-gone { 0%, 25% { opacity: 1 } 33%, 88% { opacity: 0 } 100% { opacity: 1 } }
 .pv-two-pages { position: absolute; inset: 0; } .pv-two-pages > div { position: absolute; inset: 0; } .pv-two-pages > div + div { opacity: 0; } .pv-down > div:first-child { animation: pv-up 5s ease-in-out infinite; } .pv-down > div + div { animation: pv-come 5s ease-in-out infinite; } .pv-still .pv-down > div + div { opacity: 1; }
 @keyframes pv-up { 0%, 22% { transform: none; opacity: 1 } 34%, 86% { transform: translateY(-16em); opacity: 0 } } @keyframes pv-come { 0%, 22% { transform: translateY(16em); opacity: 0 } 34%, 86% { transform: none; opacity: 1 } }
 .pv-hub { position: absolute; left: 6em; right: 6em; bottom: 9em; } .pv-pill { display: inline-block; font-size: 2.4em; padding: .35em 1.3em; border-radius: min(2em, var(--p)); background: rgba(255,255,255,.2); } .pv .pv-white { background: #fff; color: #15171f; font-weight: 600; } .pv-green { background: #59bf40; border-radius: calc(.2em * var(--k)); }

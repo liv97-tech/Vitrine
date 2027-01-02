@@ -1,4 +1,5 @@
-import { RefObject, useEffect } from 'react';
+import { CSSProperties, RefObject, useEffect, useState } from 'react';
+import { getSettings } from './settings';
 import { coloursOf } from './lights';
 import { Game, artFor } from './steam';
 import { smallOf } from './tone';
@@ -20,7 +21,9 @@ export function tintOf(d: Uint8ClampedArray, w: number, h: number): string {
   return lively < w * h * 0.04 ? PLAIN : calm(coloursOf(d, w, h).main);
 }
 
-async function tintFor(g: Game): Promise<string> {
+/** The same colour, darker, for glass with white text on it. */
+export const deep = (tint: string) => tint.split(' ').map((v) => Math.round(Number(v) * 0.58)).join(' ');
+export async function tintFor(g: Game): Promise<string> {
   const had = known.get(g.appid);
   if (had) return had;
   for (const url of artFor(g).tall) {
@@ -35,6 +38,13 @@ async function tintFor(g: Game): Promise<string> {
     } catch { /* the next picture, then */ }
   }
   return PLAIN;
+}
+
+/** For a window about one game: its class and its colour. */
+export function useGameGlass(game: Game): { tinted: string; glass: CSSProperties } {
+  const on = getSettings().coverTint, [tint, setTint] = useState(() => (on ? known.get(game.appid) : undefined));
+  useEffect(() => { let gone = false; if (on && !tint) tintFor(game).then((t) => { if (!gone) setTint(t); }); return () => { gone = true; }; }, []);
+  return { tinted: tint ? ' scs-tinted' : '', glass: (tint ? { '--o-tint': deep(tint) } : {}) as CSSProperties };
 }
 
 /** `near`: the covers you can get to next. Their colours are worked out while you rest on this one. */

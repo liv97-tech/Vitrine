@@ -56,6 +56,8 @@ export const glassEdge = `border: 0; box-shadow: var(--scs-tile-edge, inset 0 0 
 const glassRing = `
 .scs-ring:not(#scs) { border-color: transparent; }
 .scs-ring:not(#scs)::before { content: ""; position: absolute; inset: calc(.5em - 3px); border-radius: calc(1.4em * var(--scs-k, 1)); ${glassEdge} }
+/* Small tiles glow too little to stand out by that alone. */
+.scs-above .scs-ring:not(#scs)::before { background: none; box-shadow: 0 0 0 2.5px rgba(255,255,255,.95); }
 .scs-cover:not(#scs)::after { inset: 0; border-radius: calc(1.3em * var(--scs-k, 1)); ${glassEdge} }`;
 
 /** The selected game lights up what is around it: its own picture, blurred and brightened, behind all the tiles. */
@@ -101,7 +103,7 @@ export function colorCss(): string {
   own.push(`--scs-menu: rgb(${all[1].join(' ')} / ${1 - glass / 100})`, `--scs-blur: ${glass ? lens : 'none'}`);
   for (const [name, value] of [['game', s.gameGlass], ['pause', s.pauseGlass]] as const) {
     const clear = flat ? 0 : Number(value) >= 0 ? Math.min(95, Number(value)) : glass;
-    own.push(`--scs-${name}: rgb(${all[1].join(' ')} / ${1 - clear / 100})`, `--scs-${name}-blur: ${clear ? lens : 'none'}`);
+    own.push(`--scs-${name}-solid: ${1 - clear / 100}`, `--scs-${name}: rgb(${all[1].join(' ')} / ${1 - clear / 100})`, `--scs-${name}-blur: ${clear ? lens : 'none'}`);
   }
   own.push(...(s.pure ? [
     '--scs-select: linear-gradient(rgba(255,255,255,.27), rgba(255,255,255,.27))', '--scs-on-select: #FFFFFF',

@@ -7,7 +7,7 @@ import { getSettings } from './settings';
 import { anyMenu, runningIds, underBar } from './steam';
 import { frostShade } from './tone';
 import { PART, GROUP, LIST, DROP, TOPTAB, ROW, FIT, SPAN, ABOVE, FAINT, HEAD, FROST, LIVE, OPENING, WAIT, LEAVING, STILL, PANED, BAR, px, frostTint, LINE, RIM, SLIM, VOID, BARE, GAP } from './quickMarks';
-import { anyPanes, Pane, brighten, layPanes, liftPanes, mainDoc, overGame } from './quickPanes';
+import { anyPanes, Pane, belowGames, brighten, layPanes, liftPanes, mainDoc, overGame } from './quickPanes';
 
 /*
  * Quick Access as a floating card with its icons in a rail of their own. Steam's boxes stay exactly where they are: they are clipped to
@@ -43,7 +43,7 @@ function watch(doc: Document, root: Element) {
   let idle = 0;
   // Not a timer of the panel's own window: Steam slows those down.
   mine.timer = every(window, 'quick', () => {
-    if (!root.isConnected || !root.querySelector(`[${PART}="card"]`) || (!root.hasAttribute(DROP) && ++idle > 20)) { window.clearInterval(mine.timer); watched.delete(root); return; }
+    if (stopped || !root.isConnected || !root.querySelector(`[${PART}="card"]`) || (!root.hasAttribute(DROP) && ++idle > 20)) { window.clearInterval(mine.timer); watched.delete(root); return; }
     if (root.hasAttribute(DROP)) idle = 0;
     if (placeNow(root) !== mine.seen) floatQuick(doc, root);
   }, 120);
@@ -114,6 +114,7 @@ function follow(doc: Document, root: Element) {
   had?.mo.disconnect();
   let left = box.getBoundingClientRect().left;
   const mo = new MutationObserver(() => {
+    if (stopped) return mo.disconnect();
     const now = box.getBoundingClientRect().left;
     if (Math.abs(now - left) < 100) return;
     left = now;
@@ -154,9 +155,10 @@ let laidFor = '', stored = ''; // the size of the screen that goes with them, an
 try { const k = JSON.parse(localStorage.getItem(GLASS) ?? 'null'); if (typeof k?.for === 'string' && Array.isArray(k.pages)) { k.pages.filter((x: any) => typeof x?.[0] === 'string' && Array.isArray(x[1])).forEach((x: [string, Pane[]]) => laid.set(...x)); laidFor = k.for; } } catch { /* then measured anew */ }
 const WIDE = 'scarlett-shell-chat'; // that of a chat is kept, to be right the first time too
 const wideFor = () => { const m = mainDoc()?.defaultView; return m ? `${m.innerWidth}x${m.innerHeight}` : ''; };
+const chatFor = () => `${wideFor()}${Math.round(belowGames(true)) || ''}`; // it stands lower with the games above it
 let wideGlass: { for: string; panes: Pane[] } | null = (() => { try { const k = JSON.parse(localStorage.getItem(WIDE) ?? 'null'); return Array.isArray(k?.panes) ? k : null; } catch { return null; } })();
-const glassOf = (root: Element, broad: boolean) => (broad ? (wideGlass?.for === wideFor() ? wideGlass.panes : undefined) : laidFor.startsWith(`${wideFor()} `) ? laid.get(pageOf(root, false)) : undefined);
-const pageOf = (root: Element, broad: boolean) => `${broad} ${root.querySelector('[role="tab"][aria-selected="true"]')?.id ?? ''}`;
+const glassOf = (root: Element, broad: boolean) => (broad ? (wideGlass?.for === chatFor() ? wideGlass.panes : undefined) : laidFor.startsWith(`${wideFor()} `) ? laid.get(pageOf(root, false)) : undefined);
+const pageOf = (root: Element, broad: boolean) => `${broad} ${root.querySelector('[role="tab"][aria-selected="true"]')?.id ?? ''}${Math.round(belowGames(broad)) || ''}`;
 function leftOf(win: any): number {
   const box = boxOf(win);
   if (box) return box.left;
@@ -350,7 +352,11 @@ function fit(card: HTMLElement, win: Window, from: number, to: number): string {
   return `, rows ${Math.round(a)}-${Math.round(b)} for ${Math.round(from)}-${Math.round(to)}`;
 }
 
+/** Takes back the row the icons were forced into. Left behind by a reload or an update, Steam's rail would no longer be known by its shape. */
+const unforce = (root: Element) => root.querySelectorAll<HTMLElement>('[style*="flex-direction: row !important"]').forEach((x) => ['display', 'flex-direction'].forEach((n) => x.style.removeProperty(n)));
+
 export function unfloat(root: Element) {
+  unforce(root);
   follows.get(root)?.mo.disconnect(); follows.delete(root);
   for (let x: Element | null = root; x; x = x.parentElement) x.removeAttribute(STILL);
   root.removeAttribute(LEAVING); root.removeAttribute('data-scs-wide');
@@ -373,9 +379,11 @@ export function unfloat(root: Element) {
 const cardAt = (card: HTMLElement) => card.getBoundingClientRect().left - (parseFloat(card.style.getPropertyValue('--scs-cl')) || 0);
 
 export function floatQuick(doc: Document, root: Element) {
+  if (stopped) return; // a timer still under way when the plugin went must not start anything again: two of them would pull at the same glass
   const win = doc.defaultView!;
   if (!getSettings().floatQuick) { if (root.querySelector(`[${PART}]`)) unfloat(root); return; }
   if (refused.has(root)) return;
+  if (!root.querySelector(`[${PART}="rail"]`)) unforce(root);
   const parts = find(root, win);
   if (!parts) hold(root);
   if (!parts) { if (root.querySelector(`[${PART}]`)) unfloat(root); return; }
@@ -418,7 +426,7 @@ export function floatQuick(doc: Document, root: Element) {
   const set = (el: HTMLElement, name: string, value: string) => { if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value); };
 
   // In the corner where its sign is, clear of the edges. With the icons beside the page it stays below the bar on Home.
-  const from0 = underBar() && getSettings().quickTabs !== 'top' ? 0.1 * win.innerHeight : 24 * u;
+  const games = belowGames(broad), from0 = games ? games - (at?.top ?? topOf(win)) + 14 * u : underBar() && getSettings().quickTabs !== 'top' ? 0.1 * win.innerHeight : 24 * u;
   const top = Math.min(from0, Math.max(8 * u, from0 - c.top));
   // What can be seen ends at the window, or before it where the window itself is larger than the screen.
   const left0 = leftOf(win), past = left0 + win.innerWidth - (win.screen?.width || Infinity);
@@ -548,10 +556,11 @@ export function floatQuick(doc: Document, root: Element) {
   const all = leaves(card, win);
   let foot = end, filled = broad; // a chat always has the full height
   if (!broad && getSettings().quickAdaptive && !lists.some((x) => x.scrollHeight > x.clientHeight + 4)) {
-    const inside = [...all.map((x) => x.box), ...Array.from(card.querySelectorAll(`[data-scs-tile], [${GROUP}], .scs-q-row`)).map((x) => x.getBoundingClientRect())]
-      .filter((b) => b.height > 1 && b.height < c.height * 0.6 && b.right > c.left && b.left < c.right && b.top < floor);
+    const seen = (boxes: DOMRect[]) => boxes.filter((b) => b.height > 1 && b.height < c.height * 0.6 && b.right > c.left && b.left < c.right && b.top < floor);
+    const boxes = (s: string) => seen(Array.from(card.querySelectorAll(s)).map((x) => x.getBoundingClientRect())), inside = [...seen(all.map((x) => x.box)), ...boxes(`[data-scs-tile], [${GROUP}], .scs-q-row`)];
+    const last = Math.max(0, ...inside.map((b) => b.bottom), ...boxes('.scs-l-tile, .scs-q-bright').map((b) => b.bottom - 6 * u)); // these reach almost to the sides, and want the same below
     filled = inside.length > 0;
-    if (inside.length) foot = Math.max(end, Math.min(c.height - top - shell - (lying ? 110 : 160) * u, c.bottom - Math.max(...inside.map((b) => b.bottom)) - 16 * u));
+    if (inside.length) foot = Math.max(end, Math.min(c.height - top - shell - (lying ? 110 : 160) * u, c.bottom - last - 16 * u));
   }
   set(card, '--scs-f', px(foot));
   card.toggleAttribute(RIM, getSettings().liquid && getSettings().glass > 0 && card.scrollHeight <= card.clientHeight + 4);
@@ -612,9 +621,9 @@ export function floatQuick(doc: Document, root: Element) {
       const now = JSON.stringify({ for: laidFor, pages: [...laid].slice(-12) });
       if (settled && now !== stored) try { localStorage.setItem(GLASS, stored = now); } catch { /* then only until the next start */ }
     }
-    if (full && broad && settled && JSON.stringify(wideGlass?.panes) !== JSON.stringify(panes)) { wideGlass = { for: wideFor(), panes }; try { localStorage.setItem(WIDE, JSON.stringify(wideGlass)); } catch { /* then only for now */ } }
+    if (full && broad && settled && JSON.stringify(wideGlass?.panes) !== JSON.stringify(panes)) { wideGlass = { for: chatFor(), panes }; try { localStorage.setItem(WIDE, JSON.stringify(wideGlass)); } catch { /* then only for now */ } }
     layPanes(full ? panes : glassOf(root, broad) ?? panes, opening ? 'now' : undefined);
-    mainDoc()?.body.toggleAttribute('data-scs-chat', broad);
+    mainDoc()?.body.toggleAttribute('data-scs-chat', broad && !games);
   }
   // With a game running only a guess says that the page is what lies below; then the panel keeps some glass of its own.
   root.toggleAttribute(PANED, getSettings().liquid && anyPanes() && !runningIds().length);
@@ -665,6 +674,7 @@ export function floatQuick(doc: Document, root: Element) {
 
 /** Starts the drop as the menu opens; called the moment Steam changes anything in it. */
 export function dropQuick(root: Element) {
+  if (stopped) return;
   let open = false;
   try { open = anyMenu() === 2; } catch { /* no drop then */ }
   if (root.hasAttribute(DROP) === open) return;

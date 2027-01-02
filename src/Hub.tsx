@@ -56,8 +56,9 @@ const Latest = ({ x, game }: { x: News; game: Game }) => <>
 </>;
 
 /** The page below a game on Home: Play, and what there is to know about the game. The artwork behind it is Home's own. */
-export function Hub({ game, running, logos, onClose }: { game: Game; running: boolean; logos: boolean; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
+export function Hub({ game, running, logos, above, leaving, onClose }: { game: Game; running: boolean; logos: boolean; above: boolean; leaving: boolean; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null), left = useRef(false);
+  left.current = leaving;
   const time = usePoll(clock, 2000);
   const feats = useAnswer(game, featsOf), shots = useAnswer(game, shotsOf), news = useAnswer(game, newsOf);
   const last = useRef<Card | null>(hubOf()?.id === game.appid ? hubOf()!.card : null);
@@ -68,12 +69,12 @@ export function Hub({ game, running, logos, onClose }: { game: Game; running: bo
   useEffect(() => {
     onLeaveHub(onClose);
     // Steam knows the new buttons a moment after they are drawn. Coming back from a card's page leads to that card.
-    const back = last.current, first = () => { if (ref.current?.isConnected && !part('.scs-focus')) (back && toCards()) || toPlay(); };
+    const back = last.current, first = () => { if (ref.current?.isConnected && !left.current && !part('.scs-focus')) (back && toCards()) || toPlay(); };
     const t = [0, 80, 260].map((ms) => setTimeout(first, ms));
     return () => { t.forEach(clearTimeout); onLeaveHub(null); };
   }, []);
   // A card that turns out to have nothing in it takes the selection with it.
-  useEffect(() => { const t = setTimeout(() => { if (ref.current && !part('.scs-focus') && !ref.current.ownerDocument.querySelector('.scs-layer')) toCards() || toPlay(); }, 60); return () => clearTimeout(t); }, [feats === null, shots === null, news === null]);
+  useEffect(() => { const t = setTimeout(() => { if (ref.current && !left.current && !part('.scs-focus') && !ref.current.ownerDocument.querySelector('.scs-layer')) toCards() || toPlay(); }, 60); return () => clearTimeout(t); }, [feats === null, shots === null, news === null]);
 
   // All four directions end here, so that nothing of Home behind this page is ever selected.
   const direction = (e: any): boolean => {
@@ -90,11 +91,13 @@ export function Hub({ game, running, logos, onClose }: { game: Game; running: bo
   const { barClear } = useSettings();
   const start = () => { play(game); if (!notHere(game)) setTimeout(onClose, 600); };
   return (
-    <Focusable ref={ref} className="scs-hub" flow-children="column" onGamepadDirection={direction as any} onCancelButton={onClose} onCancelActionDescription="Home">
+    <Focusable ref={ref} className={`scs-hub${leaving ? ' scs-hub-going' : ''}`} flow-children="column" onGamepadDirection={direction as any} onCancelButton={onClose} onCancelActionDescription={above ? 'Back' : 'Home'}>
       <style>{barClearCss(barClear, '.scs-hub')}</style>
-      <div className="scs-one-time">{time}</div>
-      <div className="scs-hub-up" onClick={onClose}><Icon name="up" />Home</div>
-      <div className="scs-hub-title"><Title key={game.appid} game={game} logos={logos} /></div>
+      {!above && <>
+        <div className="scs-one-time">{time}</div>
+        <div className="scs-hub-up" onClick={onClose}><Icon name="up" />Home</div>
+        <div className="scs-hub-title"><Title key={game.appid} game={game} logos={logos} /></div>
+      </>}
       <Focusable className="scs-hub-acts" flow-children="row">
         <Focusable noFocusRing className="scs-hub-play" focusClassName="scs-focus" onActivate={start} onOKActionDescription={running ? 'Resume' : notHere(game) ? 'Install' : 'Play'}>
           <Icon name={notHere(game) ? 'download' : 'play'} />{running ? 'Resume' : notHere(game) ? 'Install' : 'Play'}</Focusable>
@@ -111,10 +114,24 @@ export function Hub({ game, running, logos, onClose }: { game: Game; running: bo
 }
 
 const SLIDE = CURVE;
+/** How long it takes to fade away below the games. */
+export const LEAVES = 220;
+const SOFT = '.42s cubic-bezier(.22, 1, .36, 1)';
 export const hubCss = `
 /* Home's own rows stay where they are, out of sight, so that they are there again at once. */
-.scs-home.scs-hubbed > :is(.scs-info, .scs-label, .scs-row) { opacity: 0; transform: translateY(-6em); visibility: hidden; pointer-events: none; transition: opacity .16s ease-in, transform .22s ease-in, visibility 0s .22s; }
+.scs-home.scs-hubbed:not(.scs-above) > :is(.scs-info, .scs-label, .scs-row) { opacity: 0; transform: translateY(-6em); visibility: hidden; pointer-events: none; transition: opacity .16s ease-in, transform .22s ease-in, visibility 0s .22s; }
 .scs-hub { position: absolute; inset: 0; z-index: 2; }
+/* With the games above, they stay: only the logo makes room, and the other covers step back. */
+.scs-above > .scs-info { transition: opacity .16s ease-out, transform .22s ${SLIDE}; }
+.scs-above.scs-hubbed > .scs-info { opacity: 0; transform: translateY(-6em); pointer-events: none; transition: opacity .12s ease-in, transform .22s ease-in; }
+.scs-above .scs-tile > :is(.scs-art, .scs-halo-box, .scs-badge) { transition: opacity .2s ease-out; } .scs-above.scs-hubbed .scs-tile:not(.scs-sel) > :is(.scs-art, .scs-halo-box, .scs-badge) { opacity: .55; }
+.scs-above.scs-hubbed .scs-track .scs-ring { opacity: .45; } .scs-above.scs-hubbed .scs-does { visibility: hidden; }
+.scs-above .scs-hub-acts { animation: scs-hub-soft ${SOFT} both; } .scs-above .scs-hub-card { animation: scs-hub-soft ${SOFT} calc(.05s + var(--i) * .045s) both; }
+.scs-above .scs-hub-going :is(.scs-hub-acts, .scs-hub-card) { animation: scs-hub-away ${LEAVES}ms ease-in both; } .scs-above .scs-hub-going::before { animation: scs-hub-away ${LEAVES}ms ease-in both; }
+.scs-above > .scs-hub.scs-hub-going, .scs-above > .scs-hub.scs-hub-going > * { pointer-events: none; }
+@keyframes scs-hub-away { to { opacity: 0; transform: translateY(3em); } }
+@keyframes scs-hub-soft { from { opacity: 0; transform: translateY(6em); } }
+.scs-above > .scs-hub { pointer-events: none; } .scs-above > .scs-hub:not(.scs-hub-going) > * { pointer-events: auto; }
 .scs-hub::before { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(var(--scs-bg, 10 10 10) / 0) 35%, rgb(var(--scs-bg, 10 10 10) / .55)); animation: scs-in ${FADE} ease-out; pointer-events: none; }
 .scs-hub-up { position: absolute; left: 50%; top: 2em; translate: -50% 0; display: flex; align-items: center; gap: .5em; height: 2.5em; padding: 0 1.2em 0 .9em; border-radius: min(2em, var(--scs-pill-r, 99px)); font-size: 1.4em; cursor: pointer;
   background: var(--scs-sheen,) var(--scs-pill); backdrop-filter: var(--scs-pill-blur); box-shadow: var(--scs-pill-rim); animation: scs-in ${FADE} ease-out; } .scs-hub-up svg { width: 1.3em; height: 1.3em; }

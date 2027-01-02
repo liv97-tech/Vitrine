@@ -55,6 +55,7 @@ ${bar(`[${FROST}] `)} { background: var(--scs-sheen,) linear-gradient(rgb(var(--
 [${HEAD}="page"]${id} { font-size: calc(100vh / 720 * 20) !important; line-height: 1.3 !important; font-weight: 650 !important; color: #fff !important; opacity: 1 !important; }
 [${HEAD}="part"]${id} { font-size: calc(100vh / 720 * 13.5) !important; line-height: 1.3 !important; font-weight: 500 !important; color: rgba(255,255,255,.88) !important; opacity: 1 !important; }
 ${part('card')} { text-shadow: 0 1px 4px rgba(0,0,0,.4); } ${part('card')} :is([data-scs-tile="on"], [data-scs-stepnow], .DialogButton.gpfocus) { text-shadow: none; }
+${part('card')} [data-scs-thick] *, ${part('card')} [data-scs-thick] *::after, ${part('card')} [data-scs-thick]::after { text-shadow: none !important; }
 [${TOPTAB}]${id} { flex: 0 0 var(--scs-tw) !important; width: var(--scs-tw) !important; min-width: 0 !important; max-width: none !important; height: calc(100vh / 720 * 40) !important; max-height: none !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; display: grid !important; place-items: center !important; pointer-events: auto; order: var(--scs-o, 0) !important; border-radius: min(99px, var(--scs-pill-r, 99px)) !important; }
 [${TOPTAB}]${id}:not(${q('Selected')}, .gpfocus, .gpfocuswithin), [${TOPTAB}]${id}:not(${q('Selected')}, .gpfocus, .gpfocuswithin) * { color: #fff !important; opacity: 1 !important; }
 [${TOPTAB}]${id}:not(${q('Selected')}, .gpfocus, .gpfocuswithin) > * { opacity: .85 !important; }

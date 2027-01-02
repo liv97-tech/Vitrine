@@ -84,7 +84,7 @@ function answer(): boolean {
   if (runningIds().length) { grabFrame(getSettings().pauseFrame || (getSettings().moments && overGame())); report('Home button', "Steam's menu, a game is running"); return false; }
   if (modalOpen()) { report('Home button', "Steam's menu, a window is open"); return false; }
   handled = Date.now();
-  if (underBar() && hubOf()) { wanted = handled; if (leaveHub()) return true; wanted = 0; } // the page below a game goes, and the bar comes with the first entry selected
+  if (underBar() && hubOf()) { const there = barOf(); wanted = there ? 0 : handled; if (leaveHub()) { if (there) enter(there); return true; } wanted = 0; } // the page below a game goes, and the bar comes with the first entry selected
   const bar = underBar() ? barOf() : null;
   if (bar) {
     if (inBar(bar) && !bar.hasAttribute(AWAY)) { toGames(bar.closest('.scs-home')); hide(bar); }

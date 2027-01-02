@@ -219,7 +219,7 @@ export const quickGamesCss = (): string => {
   const ring = getSettings().liquid ? ringOut() : `0 0 0 ${px(3)} var(--scs-ring, #fff)`;
   return `${brightnessCss(ring)}${lightsCss(ring)}${gpuCss()}
 .scs-quick${id} { display: flex !important; flex-direction: column; gap: ${px(9)}; grid-column: 1 / -1 !important; margin: 0 -9px !important; color: #fff; }
-.scs-q-top${id} { order: -2 !important; padding-bottom: ${px(8)}; } .scs-q-end${id} { order: 99 !important; padding-bottom: ${px(8)}; }
+.scs-q-top${id} { order: -2 !important; padding-bottom: ${px(8)}; } .scs-q-end${id} { order: 99 !important; padding-bottom: ${px(8)}; margin-top: calc(var(--scs-u, 1) * -11px) !important; }
 .scs-quick${id}:empty { display: none !important; }
 .scs-q-row { display: flex; align-items: center; gap: ${px(11)}; padding: ${px(8)}; border-radius: calc(${px(14)} * var(--scs-k, 1)); cursor: pointer; position: relative; isolation: isolate; }
 .scs-q-row::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: transparent; transition: background-color .15s, box-shadow .12s; }

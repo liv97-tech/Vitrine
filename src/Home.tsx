@@ -6,19 +6,20 @@ import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { isOff } from './guard';
 import { Icon } from './Icon';
 import { Hero, getReady, heroFor } from './hero';
-import { Hub, hubCss } from './Hub';
+import { Hub, LEAVES, hubCss } from './Hub';
 import { hubOf, readyHub, setHub } from './hubData';
 import { openOptions } from './Options';
 import { usePlaces } from './coverPlace';
+import { tintFor } from './coverTint';
 import { Picture } from './Picture';
 import { useMoments, forget, want } from './moments';
 import { useRowMotion } from './rowMotion';
 import { getSettings, useSettings } from './settings';
 import { Game, ago, artFor, hours, notHere, openPage, play, recentGames, remember, remembered, runningIds, usePoll } from './steam';
 import { homeCss, still } from './styles';
-import { onBumper, toBar, toGames } from './tabs';
+import { onBumper, toBar, toGames, returning } from './tabs';
 import { TopBar, topBarCss } from './OneBar';
-import { shapeOf } from './tiles';
+import { shapeAbove, shapeOf } from './tiles';
 import { Title } from './Title';
 
 
@@ -78,7 +79,8 @@ function Home() {
   const index = Math.max(0, games.findIndex((g) => g.appid === selected));
   const game = games[index];
 
-  const shape = useMemo(() => shapeOf(settings.tileStyle, settings.tileSize), [settings.tileStyle, settings.tileSize]);
+  const above = settings.homeLayout === 'top';
+  const shape = useMemo(() => (above ? shapeAbove(settings.tileSize) : shapeOf(settings.tileStyle, settings.tileSize)), [above, settings.tileStyle, settings.tileSize]);
   const placed = usePlaces(games, shape.rest);
   const moments = useMoments();
   // Only a game that is running gets the large tile and its picture; the picture goes when the game is closed.
@@ -93,24 +95,34 @@ function Home() {
   useEffect(() => { const t = setTimeout(() => [1, -1, 2].forEach((d) => games[index + d] && getReady(games[index + d], settings.logos)), 150); return () => clearTimeout(t); }, [index, games, settings.logos]);
 
   const open = below && settings.hub && !!game;
+  // With the games above, they can be selected while the hub is there: that closes it. Not while it is only just opening.
+  const back = useRef<ReturnType<typeof setTimeout>[]>([]), since = useRef(Date.now()), goes = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [going, setGoing] = useState<Game | null>(null), [times, setTimes] = useState(0);
+  useEffect(() => () => clearTimeout(goes.current), []);
+  useEffect(() => { since.current = Date.now(); }, [open]);
   // Asked for while you rest on a game, so that the page is complete when it opens.
   useEffect(() => { const t = setTimeout(() => game && settings.hub && readyHub(game), 500); return () => clearTimeout(t); }, [game?.appid, settings.hub]);
+  useEffect(() => { const t = setTimeout(() => game && settings.coverTint && tintFor(game), 400); return () => clearTimeout(t); }, [game?.appid, settings.coverTint]); // for its options menu
   useEffect(() => { if (!open) setHub(null); else if (game && hubOf()?.id !== game.appid) setHub({ id: game.appid, card: null }); }, [open, game?.appid]);
 
   if (!game) throw new Empty('no recent games'); // Safe shows Steam's own Home until there are some
 
   const select = (g: Game) => { remember(g.appid); setSelected(g.appid); };
   const isRunning = live0;
-  const toHub = () => { if (!settings.hub) return false; setBelow(true); return true; };
-  const fromHub = () => { setBelow(false); [30, 120, 300].forEach((ms) => setTimeout(() => { const home = row.current?.closest('.scs-home'); if (home && !home.querySelector('.scs-focus')) toGames(home); }, ms)); };
+  const toHub = () => { if (!settings.hub) return false; since.current = Date.now(); back.current.forEach(clearTimeout); clearTimeout(goes.current); setGoing(null); setTimes((n) => n + 1); setBelow(true); return true; };
+  // With the games above, it fades away on the same page, so it is drawn a moment longer.
+  const closeHub = () => { if (above && settings.animations && open) { setGoing(game); clearTimeout(goes.current); goes.current = setTimeout(() => setGoing(null), LEAVES); } setBelow(false); };
+  // The selection goes back to the game at once, while the hub still fades; unless it has been opened again by then.
+  const fromHub = () => { closeHub(); back.current = [0, 30, 120, 300].map((ms) => setTimeout(() => { const home = row.current?.closest('.scs-home'), at = home?.querySelector('.scs-focus'); if (home && (!at || at.closest('.scs-hub')) && !home.ownerDocument.querySelector('.scs-layer')) toGames(home); }, ms)); };
   const start = (g: Game) => (settings.tileOpens === 'play' || notHere(g) ? play(g) : openPage(g));
 
   return (
-    <Focusable className={`scs-home RecentGamesContainer${settings.glow ? ' scs-glow' : ''}${settings.heroZoom ? ' scs-zoom' : ''}${running.length ? ' scs-busy' : ''}${open ? ' scs-hubbed' : ''}${still(settings.animations)}`} flow-children="column"
+    <Focusable className={`scs-home RecentGamesContainer${settings.glow ? ' scs-glow' : ''}${settings.heroZoom ? ' scs-zoom' : ''}${running.length ? ' scs-busy' : ''}${open ? ' scs-hubbed' : ''}${above ? ' scs-above' : ''}${still(settings.animations)}`} flow-children="column"
       navEntryPreferPosition={NavEntryPositionPreferences.PREFERRED_CHILD} onButtonDown={onBumper as any}>
       <style>{homeCss + topBarCss + hubCss}</style>
       <Backdrop game={game} />
-      {open ? <Hub key={game.appid} game={game} running={live0} logos={settings.logos} onClose={fromHub} /> : <TopBar />}
+      {(!open || above) && <TopBar />}
+      {(open || going) && <Hub key={`${(open ? game : going!).appid} ${times}`} game={open ? game : going!} running={running.includes((open ? game : going!).appid)} logos={settings.logos} above={above} leaving={!open} onClose={fromHub} />}
       <div className={`scs-info${settings.minimal ? ' scs-min' : ''}`}>
         <div className="scs-title"><Title key={game.appid} game={game} logos={settings.logos} /></div>
         {!settings.minimal && !isRunning && ( // the badge on the tile says that it runs
@@ -120,7 +132,7 @@ function Home() {
           </div>
         )}
       </div>
-      {!settings.minimal && <div className="scs-label">Jump back in</div>}
+      {!settings.minimal && !above && <div className="scs-label">Jump back in</div>}
       <div ref={row} className={`scs-row scs-all-${shape.picture}`} style={{ height: `${(shots.has(index) ? shape.large : large.has(index) ? shape.whole : shape.open)[1] / 10 + 4}em` }}>
       <Focusable className="scs-track" flow-children="row" preferredFocus
         onGamepadDirection={((e: any) => (e?.detail?.button === 9 ? toBar(row.current?.closest('.scs-home')) : e?.detail?.button === 10 && toHub())) as any}
@@ -137,7 +149,7 @@ function Home() {
           return (
             <Focusable key={g.appid} noFocusRing className={`scs-tile${on ? ' scs-sel' : ''}`} focusClassName="scs-focus"
               preferredFocus={on} autoFocus={on}
-              onGamepadFocus={() => { select(g); setEnding(false); }}
+              onGamepadFocus={() => { select(g); setEnding(false); if (open && above && !returning() && Date.now() - since.current > 600) closeHub(); }}
               onActivate={() => (end ? askEnd() : on ? start(g) : select(g))}
               onGamepadDirection={((e: any) => { const to = e?.detail?.button; if (!two || !(ending ? to === 11 : to === 12)) return false; setEnding(!ending); return true; }) as any}
               onOKActionDescription={end ? 'Close game' : !live && notHere(g) ? 'Install' : settings.tileOpens === 'page' ? 'Details' : live ? 'Resume' : 'Play'}

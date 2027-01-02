@@ -1,6 +1,6 @@
-# Vitrine
+# <img src="docs/logo.svg" alt="" height="28"> Vitrine
 
-**Your games, behind glass.** A new Home, menus and Quick Access for SteamOS Game Mode. The colours come from the game you pick.
+A different Home, Library and Quick Access for SteamOS Game Mode. Everything takes its colour from the game you pick.
 
 ![Vitrine](docs/vitrine.jpg)
 
@@ -16,7 +16,8 @@ From 0.64.7 on, Vitrine tells you when there is a new version and shows what is 
 
 ## What it does
 
-- **Home:** tall covers that open wide, or square tiles that stay square. Press down for time played, achievements, screenshots and news.
+- **Home, two ways:** large covers at the bottom, or small ones below the bar with the artwork left free. Press down for time played, achievements, screenshots and news.
+- **Options:** a menu that opens from the game itself, in the colour of its cover.
 - **One bar:** pages, Wi-Fi, controllers, settings and power in one row, with menus that open below it. Handhelds and laptops get a battery there too. The same bar over a running game.
 - **Quick Access:** big sliders and tiles, in a floating glass panel.
 - **Library and downloads:** Steam, Epic, GOG and others side by side, in the colour of the game you choose, and a ring that shows how far a download is.

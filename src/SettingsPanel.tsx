@@ -124,8 +124,9 @@ function Options() {
       <Group icon="home" title="Home" scene="home">
         <Toggle of="home" label="Home" hint="Off shows Steam's own Home." />
         {s.home && <>
+          <Choose of="homeLayout" label="Layout" hint="Games on top has small tiles below the bar and the artwork free below them. The game hub then opens on the same page." scene="hub" options={[{ data: 'classic', label: 'Classic' }, { data: 'top', label: 'Games on top' }]} />
           <Heading>Tiles</Heading>
-          <Choose of="tileStyle" label="Shape" hint="The shape of the tiles, and how the selected one opens." options={(Object.keys(TILE_STYLES) as TileStyle[]).map((data) => ({ data, label: TILE_STYLES[data].label }))} />
+          {(s.homeLayout !== 'top' || guide) && <Choose of="tileStyle" label="Shape" hint="The shape of the tiles, and how the selected one opens. For the classic layout." options={(Object.keys(TILE_STYLES) as TileStyle[]).map((data) => ({ data, label: TILE_STYLES[data].label }))} />}
           <Choose of="tileSize" label="Size" hint="How large the tiles are." options={plain(TILE_SIZES as unknown as number[], '%')} />
           <Choose of="games" label="Number of games" hint="How many of your last games are in the row." options={plain([5, 10, 15, 20, 30])} />
           <Toggle of="glow" label="Glow" hint="The selected game shines in its own colours." />
@@ -216,7 +217,7 @@ function Options() {
       <Group icon="library" title="Library and downloads" scene="library">
         <Toggle of="ownLibrary" label="Library" hint="Off shows Steam's own." />
         {s.ownLibrary && <Choose of="libraryColumns" label="Covers in a row" hint="More covers are smaller ones." options={plain(COLUMNS as unknown as number[])} />}
-        {s.ownLibrary && <Toggle of="coverTint" label="Colour from the cover" hint="The Library takes the main colour of the game you choose. Off, it has your own background." />}
+        {s.ownLibrary && <Toggle of="coverTint" label="Colour from the cover" hint="The Library, and the windows with a game's options or its installation, take the main colour of its cover. Off, they have your own background." />}
         {s.ownLibrary && <Toggle of="letters" label="Letters at the side" hint="To jump ahead, when the games are sorted A to Z." />}
         <Toggle of="ownDownloads" label="Downloads" hint="Off shows Steam's own." scene="downloads" />
         <Toggle of="installWindow" label="Install window" hint="Cover, size and drive before a game is installed." scene="install" />

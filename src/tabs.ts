@@ -58,6 +58,26 @@ export const around = (e: any): boolean => {
   const rows = Array.from(row?.closest('.scs-panel')?.querySelectorAll('.scs-prow') ?? []), at = rows.findIndex((x) => x.contains(row));
   return rows.length > 1 && at === (to === 9 ? 0 : rows.length - 1) && select(rows[to === 9 ? rows.length - 1 : 0]);
 };
+/**
+ * After a menu or dialog Steam selects the first thing marked as current: in the Library the list at the left, with the game hub open the
+ * game above it. This puts the selection back on the cover, or on the three dots. Called while the menu is still there: it waits until the
+ * page has the focus again, or is gone.
+ */
+let awaited: ReturnType<typeof setInterval> | undefined;
+export const returning = () => awaited !== undefined;
+export function comeBack(doc: Document | undefined) {
+  const page = doc?.querySelector('.scs-home'), end = Date.now() + 120000, stop = () => { clearInterval(awaited); awaited = undefined; };
+  stop();
+  if (!page) return;
+  awaited = setInterval(() => {
+    if (!page.isConnected || Date.now() > end) return stop();
+    const at = doc!.querySelector('.scs-layer') ? null : page.querySelector('.scs-focus');
+    if (!at) return;
+    stop();
+    if (at.matches('.scs-side')) select(page.querySelector('[data-scs-main]'));
+    else if (at.matches('.scs-tile')) select(page.querySelector('.scs-hub:not(.scs-hub-going) .scs-hub-more'));
+  }, 30);
+}
 export const toGames = (home: Element | null | undefined) => select(home?.querySelector('.scs-tile.scs-sel, [data-scs-main]') ?? home?.querySelector('.scs-side.scs-now, .scs-btn'));
 
 /** Up from the games: the first button of the bar. */

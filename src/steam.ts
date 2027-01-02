@@ -299,13 +299,16 @@ export function hideGame(g: Game) {
   toaster.toast({ title: `${g.name} is hidden`, body: 'You can show it again from the Library, under Hidden.' });
 }
 interface OwnCollection { id: string; name: string; has: boolean }
+/** Without those Steam fills by itself, such as the locally installed games. */
 export const ownCollections = (g: Game): OwnCollection[] => attempt(() => {
   const inside = new Set(Array.from(collections().GetCollectionListForAppID(g.appid) ?? []).map((x: any) => x.id));
   return Array.from(collections().userCollections ?? [])
-    .filter((x: any) => x?.id && !x.bIsDynamic && !collections().BIsSystemCollectionId?.(x.id))
+    .filter((x: any) => x?.id && x.id !== 'favorite' && x.bAllowsDragAndDrop !== false && !x.bIsDynamic && !collections().BIsSystemCollectionId?.(x.id))
     .map((x: any) => ({ id: x.id, name: x.displayName ?? x.id, has: inside.has(x.id) }));
 }, []);
 export const setInCollection = (g: Game, id: string, on: boolean) => attempt(() => { collections().AddOrRemoveApp([g.appid], on, id); return true; }, false);
+export const isFavorite = (g: Game) => attempt<boolean>(() => !!collections().BIsFavorite(g.overview), false);
+export const setFavorite = (g: Game, on: boolean) => attempt(() => { collections().SetAppsAsFavorite([g.appid], on); return true; }, false);
 /** Steam asks before it uninstalls anything. '0' is this PC; since late 2026 nothing happens without it. */
 export const uninstall = (g: Game) => w.SteamClient.Installs.OpenUninstallWizard([g.appid], '0', false);
 export const removeShortcut = (g: Game) => w.SteamClient.Apps.RemoveShortcut(g.appid);

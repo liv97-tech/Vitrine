@@ -1,6 +1,6 @@
 {
   "name": "scarlett-shell",
-  "version": "0.64.9",
+  "version": "0.65.0",
   "description": "A glass Home, menus and Quick Access for SteamOS Game Mode. Unofficial.",
   "type": "module",
   "license": "MIT",

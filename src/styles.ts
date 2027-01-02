@@ -71,6 +71,17 @@ ${restCss}
 .scs-halo-box { position: absolute; inset: 0; } .scs-halo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: calc(1.4em * var(--scs-k, 1));
   filter: blur(1.6em) saturate(1.5); opacity: calc(.4 + .15 * var(--f, 0)); }
 .scs-all-wide .scs-art img.scs-moment.scs-ready { opacity: var(--f, 0); }
+/* Its logo is in the options menu while that is open. */
+.scs-home > .scs-info, .scs-hub-title > * { transition: opacity .2s ease-out; } [data-scs-options] .scs-home > .scs-info, [data-scs-options] .scs-hub-title > *:not(#scs) { opacity: 0; }
+/* The games above the artwork, right below the bar, with the logo alone at the bottom. */
+.scs-above .scs-row { position: absolute; left: 0; right: 0; top: 7.4em; }
+.scs-above .scs-track { align-items: flex-start; padding: 2em 6.4em 0; }
+.scs-above .scs-ring { top: 1.4em; bottom: auto; }
+.scs-above > .scs-info, .scs-above > .scs-info.scs-min { margin-bottom: 3em; }
+.scs-above .scs-fallback { font-size: 1.15em; overflow-wrap: anywhere; } .scs-above .scs-badge { font-size: 1.05em; top: .5em; left: .5em; }
+.scs-above .scs-shade { background:
+  linear-gradient(to bottom, rgb(var(--scs-bg, 10 10 10) / .78), rgb(var(--scs-bg, 10 10 10) / .5) 24%, rgb(var(--scs-bg, 10 10 10) / 0) 46%),
+  linear-gradient(to top, rgb(var(--scs-bg, 10 10 10) / .92), rgb(var(--scs-bg, 10 10 10) / .5) 20%, rgb(var(--scs-bg, 10 10 10) / 0) 46%); }
 .scs-does { position: absolute; z-index: 2; left: 0; right: 0; bottom: 1.1em; margin: auto; width: max-content; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .9em; opacity: calc(var(--f, 0) * 3 - 2); }
 .scs-does.scs-mid { top: 0; bottom: 0; height: max-content; }
 .scs-go { cursor: pointer; display: flex; justify-content: center; align-items: center; gap: .55em; height: 2.7em; padding: 0 1.3em 0 1em; border-radius: min(2em, var(--scs-pill-r, 99px)); font-size: 1.35em; font-weight: 600; color: #fff;
@@ -98,7 +109,18 @@ ${release('.scs-layer')}
 /* The menu of a game: the same glass as the menu below Play, with the game's picture on top. */
 .scs-scrim.scs-light { background: rgba(0,0,0,.3); }
 .scs-panel.scs-game { background: var(--scs-sheen,) var(--scs-game); backdrop-filter: var(--scs-game-blur); width: 34em; padding: 1.2em; }
-.scs-panel.scs-game .scs-prow { min-height: 4.3em; } .scs-panel.scs-game .scs-panel-head { margin: .8em 1.6em 1em; }
+.scs-panel.scs-game .scs-prow { min-height: 3.75em; } .scs-panel.scs-game .scs-picon svg { width: 2.1em; height: 2.1em; }
+.scs-panel.scs-game .scs-apart { margin-top: 1.1em; position: relative; } .scs-panel.scs-game .scs-apart::before { content: ""; position: absolute; left: 1.2em; right: 1.2em; top: -.55em; height: 1px; background: rgba(255,255,255,.14); }
+.scs-panel.scs-game .scs-panel-head.scs-top { margin: .9em 1em 1.2em; text-align: center; }
+.scs-o-logo { height: 6em; display: flex; align-items: center; justify-content: center; } .scs-o-logo .scs-logo { max-width: 21em; max-height: 6em; object-position: center; } .scs-o-logo .scs-name { font-size: 2.1em; line-height: 1.25; font-weight: 600; max-height: 2.5em; overflow: hidden; }
+.scs-o-facts { font-size: 1.3em; margin-top: .7em; opacity: .72; }
+.scs-panel.scs-game { transition: background-color .2s linear; } .scs-panel.scs-game.scs-tinted { background-color: rgb(var(--o-tint) / var(--scs-game-solid, 1)); }
+/* Out of the button or the game it was opened from (growFrom.ts), which stays in sight. */
+.scs-scrim.scs-light.scs-from { background: rgba(0,0,0,.16); }
+.scs-panel.scs-game.scs-from { inset: auto; margin: 0; left: var(--at-x); top: var(--at-y); transform-origin: var(--from-x) var(--from-y); animation: scs-grow .24s ${EASE}; }
+.scs-panel.scs-game.scs-from.scs-leaving { transform: scale(.8); }
+@keyframes scs-grow { from { opacity: 0; transform: scale(.55); } }
+ .scs-panel.scs-game .scs-panel-head { margin: .8em 1.6em 1em; }
 .scs-panel.scs-leaving { opacity: 0; transform: scale(.96); transition: transform ${LEAVE_MS}ms ${EASE}, opacity ${LEAVE_MS}ms ${EASE}; }
 .scs-panel::-webkit-scrollbar { display: none; }
 .scs-panel-head { margin: 0 0 1.4em 1.6em; }

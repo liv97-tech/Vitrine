@@ -92,6 +92,15 @@ function fadeAway(box: HTMLElement) {
 /** Out of sight at once, until they are laid anew. */
 export function liftPanes() { try { mainDoc()?.getElementById(PANES)?.remove(); } catch { /* none there */ } }
 export const anyPanes = () => panes.length > 0;
+/** With the games at the top of Home the panels stand below them: where that is, in the page. 0 everywhere else. */
+export function belowGames(broad = false): number {
+  const doc = mainDoc(), row = doc?.querySelector('.scs-above .scs-row');
+  if (!row || overGame() || !/^\/library(\/home)?\/?$/.test(currentPath(doc!))) return 0;
+  // The selected one is taller, which only matters once it stands above the panel; with a chat that is much wider.
+  const wide = doc!.documentElement.clientWidth, ends = Array.from(row.querySelectorAll('.scs-tile')).map((x) => ({ b: x.getBoundingClientRect(), on: x.classList.contains('scs-sel') })).filter(({ b, on }) => b.height > 20 && b.left < wide && (!on || b.right > wide * (broad ? 0.4 : 0.72))).map(({ b }) => b.bottom);
+  return ends.length ? Math.max(...ends) : 0;
+}
+
 /**
  * With `next`, in a new place; "now" at once, without moving there, "grow" to a quite different size. Steam is busy for a good tenth of a second
  * while it builds a chat, and only what the graphics card does by itself goes on then: so the glass has its new size at once and is only scaled.
