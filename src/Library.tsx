@@ -7,6 +7,7 @@ import type { IconName } from './icons';
 import { openOptions } from './Options';
 import { Picture } from './Picture';
 import { coverTintCss, sideGlassCss, useCoverTint } from './coverTint';
+import { useAhead } from './ahead';
 import { useFollow } from './follow';
 import { openDownloads } from './pages';
 import { report } from './report';
@@ -15,7 +16,7 @@ import { Game, Shelf, artFor, countInstalled, gameById, install, installed, isSh
 import { onBumper, select, toBar } from './tabs';
 import { Sign } from './signs';
 import { still } from './styles';
-import { storeOf } from './stores';
+import { signOf, storeOf } from './stores';
 import { TopBar, topBarCss } from './OneBar';
 
 export const COLUMNS = [5, 6, 7, 8];
@@ -52,7 +53,7 @@ function SearchBox({ was, done, closeModal }: { was: string; done: (text: string
 
 interface CoverProps { game: Game; store?: string; ready: boolean; on: boolean; live: boolean; hidden: boolean; glow: boolean; first: boolean; focus: (g: Game, el: EventTarget | null) => void }
 const Cover = memo(({ game, store, ready: here, on, live, hidden, glow, first, focus }: CoverProps) => {
-  const sign: IconName | null = store === 'epic' ? 'epic' : !isShortcut(game) ? 'steam' : null; // anything else stays without one
+  const sign: IconName | null = signOf(store) ?? (!isShortcut(game) ? 'steam' : null); // anything else stays without one
   const art = useMemo(() => artFor(game).tall, [game.appid]);
   const known = here || (!store && installed(game)); // Steam isn't sure: then its own menu for the game is the safe choice
   const away = !here && notHere(game); // A asks to install it; its page is in the menu
@@ -62,10 +63,10 @@ const Cover = memo(({ game, store, ready: here, on, live, hidden, glow, first, f
       {...(on ? { 'data-scs-main': '' } : {})} onGamepadFocus={((e: any) => focus(game, e?.currentTarget ?? e?.target ?? null)) as any}
       onActivate={() => (away ? install(game) : openPage(game))} onOKActionDescription={away ? 'Install' : 'Open'}
       onMenuButton={menu} onMenuActionDescription={hidden ? 'Show again' : known || away ? 'Options' : 'Install'}>
-      {on && glow && <Picture className="scs-cover-glow" sources={art} />}
+      {on && glow && <div className="scs-glow-box"><Picture className="scs-cover-glow" sources={art} /></div>}
       <div className="scs-cover-art">
+        <Picture sources={art} />
         <div className="scs-cover-name">{game.name}</div>
-        <Picture sources={art} lazy />
       </div>
       {live && <div className="scs-badge">Running</div>}
       {sign && <div className="scs-cover-store" data-store={sign}><Icon name={sign} /></div>}
@@ -112,7 +113,7 @@ export function Library() {
   const index = Math.max(0, games.findIndex((g) => g.appid === chosen));
   const current = games[index];
   const tint = useRef<HTMLDivElement>(null);
-  useCoverTint(tint, current, coverTint);
+  useCoverTint(tint, current, coverTint, () => [index + 1, index - 1, index + columns, index - columns, index + 2, index + 2 * columns].map((i) => games[i]).filter(Boolean));
   // Rows are added as you get near them: a library can hold thousands of games.
   const [depth, setDepth] = useState(0);
   const count = Math.max(depth, Math.floor(index / columns) + 7);
@@ -138,6 +139,7 @@ export function Library() {
     hideLarge.current = setTimeout(() => large.current?.removeAttribute('data-on'), 650);
   }, [line, lettered]);
   useEffect(() => () => clearTimeout(hideLarge.current), []);
+  useAhead(games, count * columns);
   const rows: Game[][] = [];
   for (let i = 0; i < games.length && rows.length < count; i += columns) rows.push(games.slice(i, i + columns));
 
@@ -194,7 +196,7 @@ export function Library() {
                 <div key={name}>
                   <div className="scs-lib-group">{name}</div>
                   {lists.filter((l) => l.group === name).map((l, i) => (
-                    <Side key={l.id} icon={ICONS[l.id] ?? (l.group === 'Stores' ? (l.id === 'store-epic' ? 'epic' : l.id === 'store-steam' ? 'steam' : 'store') : 'folder')} label={l.label} count={l.ids.length} now={!query && l.id === shelf.id}
+                    <Side key={l.id} icon={ICONS[l.id] ?? (l.group === 'Stores' ? (l.id === 'store-steam' ? 'steam' : signOf(l.id.slice(6)) ?? 'store') : 'folder')} label={l.label} count={l.ids.length} now={!query && l.id === shelf.id}
                       open={() => show(l.id)} focus={side.follow} up={n || i ? undefined : up} />
                   ))}
                 </div>
@@ -279,12 +281,12 @@ const libraryCss = `${pagesCss}
 .scs-cover-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 15%; opacity: 0; transition: opacity .14s ease-out; }
 .scs-cover-art img.scs-ready { opacity: 1; }
 .scs-cover-name { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: .8em; font-size: 1.4em; font-weight: 600; }
-.scs-cover-art:has(img.scs-ready) .scs-cover-name { opacity: 0; }
+.scs-cover-art img.scs-ready ~ .scs-cover-name { opacity: 0; }
 .scs-away .scs-cover-art img.scs-ready { opacity: .5; } .scs-away.scs-focus .scs-cover-art img.scs-ready { opacity: .9; }
 .scs-cover-get { position: absolute; right: .7em; bottom: .7em; width: 2.6em; height: 2.6em; border-radius: 50%; display: grid; place-items: center; background: rgba(10,10,10,.75); } .scs-cover-get svg { width: 1.7em; height: 1.7em; }
 .scs-cover::after { content: ""; position: absolute; inset: -.55em; border: .3em solid var(--scs-ring, #fff); border-radius: calc(1.2em * var(--scs-k, 1)); opacity: 0; transition: opacity .12s; pointer-events: none; }
 .scs-cover.scs-focus::after { opacity: 1; } 
-.scs-cover-glow { z-index: -1; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; filter: blur(1.8em) saturate(1.5); opacity: 0; transition: opacity .16s ease-out; } .scs-cover-glow.scs-ready { opacity: .55; }
+.scs-glow-box { z-index: -1; position: absolute; inset: 0; border-radius: inherit; } .scs-cover-glow { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; filter: blur(1.8em) saturate(1.5); opacity: 0; transition: opacity .16s ease-out; } .scs-cover-glow.scs-ready { opacity: .55; }
 .scs-lib .scs-badge { position: absolute; z-index: 2; top: .7em; left: .7em; font-size: 1.1em; font-weight: 600; padding: .25em .7em; border-radius: calc(.7em * var(--scs-k, 1)); background: rgba(10,10,10,.8); box-shadow: inset 0 0 0 1px var(--scs-accent); }
 .scs-cover-store { position: absolute; z-index: 2; left: .7em; bottom: .7em; width: 2.6em; height: 2.6em; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(10,10,10,.75); } .scs-cover-store svg { width: 1.6em; height: 1.6em; } .scs-cover-store[data-store="steam"] svg { width: 1.8em; height: 1.8em; }
 .scs-lib-none { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.8em; color: #A9A9A9; }

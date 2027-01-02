@@ -15,10 +15,10 @@ import { steamMenuCss, watchSteamMenu } from './steamMenu';
 import { gamePageCss, watchGamePage } from './gamePage';
 import { watchToasts } from './toasts';
 import { achievementsCss, watchAchievements } from './achievements';
-import { sgdbCss } from './sgdbPage';
+import { watchRare } from './rareCss';
 import { lookCss } from './look';
 import { mediaCss, watchMedia } from './mediaPage';
-import { searchCss, watchSearch } from './searchPage';
+import { watchSearch } from './searchPage';
 import { Part, isOff, onParts, resting, restsIn, turnOff, wakeUp } from './guard';
 import { roundsCss, watchRounds } from './rounds';
 import { settingsPageCss, watchSettingsPage } from './settingsPage';
@@ -116,7 +116,7 @@ const look = (p: Part, make: () => string): string => { if (isOff(p)) return '';
 const css = () => {
   const s = getSettings();
   const page = s.animations && classesOf('page');
-  return [s.look ? lookCss() : '', colorCss(), look('rounds', roundsCss), s.gamePage && look('gamepage', gamePageCss), headerCss(s.barHome, s.barElsewhere, `:is(#header, ${classesOf('bars')?.('Header') ?? '#header'})`), iconCss(), coveredCss(), s.glassFooter && look('footer', footerCss), s.glassKeys && look('dialogs', keyboardCss), look('selection', selectionCss), look('media', mediaCss), s.sgdb && look('media', sgdbCss), look('library', searchCss), look('gamepage', achievementsCss), look('dialogs', dialogCss), look('dialogs', switchCss), look('settings', () => settingsPageCss(`:is(#header, ${classesOf('bars')?.('Header') ?? '#header'})`, classesOf('bars')?.('Footer'))), cornerCss(), page && (pageFadeCss(mainDoc()) || pageCss(page('GamepadPage'))), s.menus && look('menus', gameMenuCss), s.volumePopup && volumeCss(), s.steamMenu && look('steamMenu', steamMenuCss), s.steamMenu && look('quick', panelCss), s.steamMenu && s.floatQuick && look('quick', quickCardCss)].filter(Boolean).join('\n');
+  return [s.look ? lookCss() : '', colorCss(), look('rounds', roundsCss), s.gamePage && look('gamepage', gamePageCss), headerCss(s.barHome, s.barElsewhere, `:is(#header, ${classesOf('bars')?.('Header') ?? '#header'})`), iconCss(), coveredCss(), s.glassFooter && look('footer', footerCss), s.glassKeys && look('dialogs', keyboardCss), look('selection', selectionCss), look('media', mediaCss), look('gamepage', achievementsCss), look('dialogs', dialogCss), look('dialogs', switchCss), look('settings', () => settingsPageCss(`:is(#header, ${classesOf('bars')?.('Header') ?? '#header'})`, classesOf('bars')?.('Footer'))), cornerCss(), page && (pageFadeCss(mainDoc()) || pageCss(page('GamepadPage'))), s.menus && look('menus', gameMenuCss), s.volumePopup && volumeCss(), s.steamMenu && look('steamMenu', steamMenuCss), s.steamMenu && look('quick', panelCss), s.steamMenu && s.floatQuick && look('quick', quickCardCss)].filter(Boolean).join('\n');
 };
 
 /** `main` is the window Host sits in; it is always included, even if Steam's lists change. */
@@ -133,6 +133,7 @@ export function dressWindows(main: Document): () => void {
     doc.head.appendChild(style);
     const stops: (() => void)[] = [];
     const put = (p: Part, ...make: (() => () => void)[]) => { if (isOff(p)) return; for (const m of make) { try { stops.push(m()); } catch (e) { turnOff(p, String((e as any)?.message ?? e)); return; } } };
+    put('media', () => watchRare(doc));
     put('menus', () => watchGameMenus(doc)); put('steamMenu', () => watchSteamMenu(doc)); put('selection', () => watchSelection(doc)); put('quick', () => watchPanels(doc, doc === main || !!overlayOf(doc)), () => watchTiles(doc));
     put('dialogs', () => watchDialogs(doc), () => watchSwitches(doc), () => watchName(doc)); put('footer', () => watchFooter(doc)); put('rounds', () => watchRounds(doc));
     if (doc === main || overlayOf(doc)) { put('settings', () => watchSettingsPage(doc), () => watchAmbient(doc)); put('home', () => watchRest(doc)); put('media', () => watchMedia(doc)); put('library', () => watchSearch(doc)); put('gamepage', () => watchAchievements(doc)); if (doc === main) put('dialogs', () => watchToasts()); put('gamepage', () => watchGamePage(doc)); }

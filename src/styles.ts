@@ -1,5 +1,5 @@
 import { CURVE, FADE, MOVE } from './motion';
-import { inSteps, restCss } from './restful';
+import { ZOOM, ZOOM_STEPS, inSteps, restCss } from './restful';
 import { release } from './topLayer';
 
 // Sizes and colours follow Scarlett's default theme (MIT, (c) 2026 Hussein Eltarras).
@@ -24,9 +24,9 @@ body:has(.scs-home) #Footer { background: transparent !important; box-shadow: no
   opacity: 0; }
 .scs-hero.scs-ready { opacity: 1; animation: scs-in .2s ease-out; }
 /* Slowly nearer and back again. Only the finished picture is scaled, which costs the graphics card next to nothing. */
-.scs-zoom .scs-hero.scs-ready { transform-origin: 50% 35%; will-change: transform; animation: scs-in .2s ease-out, scs-breathe 22s linear .2s infinite alternate; }
+.scs-zoom .scs-hero.scs-ready { transform-origin: 50% 35%; will-change: transform; animation: scs-in .2s ease-out, scs-breathe ${ZOOM}ms linear .2s infinite alternate; }
 .scs-zoom.scs-busy .scs-hero.scs-ready, body:has(.scs-layer) .scs-zoom .scs-hero.scs-ready { animation-play-state: running, paused; }
-${inSteps('scs-breathe', (k) => `transform: scale(${1 + 0.1 * k})`, 82)}
+${inSteps('scs-breathe', (k) => `transform: scale(${1 + 0.1 * k})`, ZOOM_STEPS)}
 ${restCss}
 /* Only a small banner to be had: soft on purpose looks better than blown-up pixels. */
 .scs-hero.scs-soft { filter: blur(1.4em); inset: -4%; width: 108%; height: 108%; }
@@ -68,7 +68,7 @@ ${restCss}
 .scs-all-wide .scs-art img.scs-ready { opacity: 1; }
 .scs-fallback { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: .8em;
   font-size: 1.5em; font-weight: 600; }
-.scs-halo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: calc(1.4em * var(--scs-k, 1));
+.scs-halo-box { position: absolute; inset: 0; } .scs-halo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: calc(1.4em * var(--scs-k, 1));
   filter: blur(1.6em) saturate(1.5); opacity: calc(.4 + .15 * var(--f, 0)); }
 .scs-all-wide .scs-art img.scs-moment.scs-ready { opacity: var(--f, 0); }
 .scs-does { position: absolute; z-index: 2; left: 0; right: 0; bottom: 1.1em; margin: auto; width: max-content; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .9em; opacity: calc(var(--f, 0) * 3 - 2); }

@@ -1,3 +1,4 @@
+import { POWER, Power } from './power';
 import { BatterySign, batteryNow, percentOn } from './battery';
 import { CSSProperties, Component, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { BACKGROUNDS, roundness } from './colors';
@@ -125,6 +126,7 @@ const FIRST: Spot = { of: '', scene: 'home', label: 'Your look', hint: 'Go throu
 
 /** What a setting can be, where it isn't on or off: a few of its values, and how they are called. */
 const SOME: Record<string, [any, string][]> = {
+  power: (Object.keys(POWER) as Power[]).map((k) => [k, POWER[k]]),
   background: BACKGROUNDS.map((b) => [b.data, b.label]), corner: [[0, '0 px'], [14, '14 px'], [28, '28 px'], [40, '40 px']],
   tileStyle: (Object.keys(TILE_STYLES) as TileStyle[]).map((k) => [k, TILE_STYLES[k].label]), tileSize: [[85, '85%'], [100, '100%'], [130, '130%']], games: [[5, '5'], [15, '15']],
   tileOpens: [['play', 'Plays it'], ['page', 'Opens its page']], quickTabs: [['top', 'Above'], ['side', 'Beside']], libraryColumns: [[5, '5'], [6, '6'], [8, '8']], soundVolume: [[20, '20%'], [100, '100%']],

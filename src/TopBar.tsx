@@ -388,9 +388,10 @@ body:has(#header .gpfocus) .scs-topbar { visibility: hidden; }
 .scs-bumper { min-width: 2.4em; padding: .25em .5em; box-sizing: border-box; text-align: center; font-size: 1.3em; font-weight: 700; line-height: 1.3; border: .14em solid currentColor; border-radius: .55em; opacity: .9;
   filter: drop-shadow(0 1px 3px rgba(0,0,0,.45)); }
 .scs-tab { position: relative; width: 4em; height: 4em; border-radius: 50%; display: grid; place-items: center; cursor: pointer; transition: background-color .12s, color .12s, transform .12s ease-out; }
-.scs-tab svg { width: 2.5em; height: 2.5em; opacity: .65; filter: drop-shadow(0 1px 3px rgba(0,0,0,.45)); transition: opacity .12s; }
+.scs-tab svg { width: var(--scs-mark, 2.5em); height: var(--scs-mark, 2.5em); opacity: var(--scs-lit, .65); filter: drop-shadow(0 1px 3px rgba(0,0,0,.45)); transition: opacity .12s; }
 .scs-tab.scs-focus { background: var(--scs-select); color: var(--scs-on-select); transform: scale(1.08); box-shadow: var(--scs-select-rim); }
-.scs-tab.scs-focus svg, .scs-tabs:not(:has(.scs-focus)) .scs-here svg { opacity: 1; } .scs-tab.scs-focus svg { filter: none; }
+/* By way of a variable: a rule with :has( that ends in "svg" is checked again for every picture of the page as the selection moves. */
+.scs-tab.scs-focus, .scs-tabs:not(:has(.scs-focus)) .scs-here { --scs-lit: 1; } .scs-tab.scs-focus svg { filter: none; }
 /* The dot under the page you are on. */
 .scs-tab::after { content: ""; position: absolute; left: 50%; bottom: -.95em; width: .6em; height: .6em; margin-left: -.3em; border-radius: 50%; background: #fff; opacity: 0; transition: opacity .12s; }
 .scs-tab.scs-focus::after, .scs-tabs:not(:has(.scs-focus)) .scs-here::after { opacity: 1; }
@@ -398,7 +399,7 @@ body:has(#header .gpfocus) .scs-topbar { visibility: hidden; }
 .scs-loop circle { fill: none; stroke: rgba(255,255,255,.2); stroke-width: 3; } .scs-loop .scs-loop-part { stroke: var(--scs-accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transition: stroke-dasharray .4s linear; }
 .scs-loop[data-part="0"] .scs-loop-part { opacity: 0; } .scs-loop.scs-held .scs-loop-part { opacity: .45; }
 .scs-focus > .scs-loop .scs-loop-part { stroke: currentColor; }
-.scs-tab:has(.scs-loop) svg:not(.scs-loop) { width: 2em; height: 2em; } .scs-tb-plain:has(.scs-loop) { position: relative; width: 4em; min-width: 0; } .scs-tb-plain:has(.scs-loop) > svg:not(.scs-loop) { width: 2em; height: 2em; }
+.scs-tab:has(.scs-loop) { --scs-mark: 2em; } .scs-tb-plain:has(.scs-loop) { --scs-mark: 2em; position: relative; width: 4em; min-width: 0; }
 .scs-tb-time { margin: 0 .5em; font-size: 1.6em; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
 .scs-tb-round { flex: none; width: 4em; height: 4em; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
   background: rgba(255,255,255,.14); backdrop-filter: blur(12px); transition: background-color .12s, color .12s, transform .12s ease-out; }
@@ -409,7 +410,7 @@ body:has(#header .gpfocus) .scs-topbar { visibility: hidden; }
 .scs-tb-item.scs-focus { background: rgba(255,255,255,.14); box-shadow: 0 0 0 .25em var(--scs-accent); }
 .scs-tb-item > svg { width: 2.4em; height: 2.4em; filter: drop-shadow(0 1px 3px rgba(0,0,0,.45)); }
 .scs-tb-plain.scs-focus { background: var(--scs-select); color: var(--scs-on-select); box-shadow: var(--scs-select-rim); }
-.scs-tb-plain > svg { width: 2.5em; height: 2.5em; }
+.scs-tb-plain > svg:not(.scs-loop) { width: var(--scs-mark, 2.5em); height: var(--scs-mark, 2.5em); }
 .scs-tb-plain.scs-focus > svg { filter: none; }
 .scs-tb-face img { width: 4em; height: 4em; border-radius: 50%; object-fit: cover; display: block; }
 .scs-tb-copy { position: relative; } .scs-tb-copy > span { position: absolute; display: block; white-space: nowrap; font-weight: 500; }

@@ -573,6 +573,17 @@ class Plugin:
             log.info("LACT: %s", e)
             return None
 
+    async def gpu_busy(self):
+        """How much the busiest graphics card has to do, in percent, or -1 where the system doesn't say."""
+        most = -1
+        for path in glob.glob("/sys/class/drm/card*/device/gpu_busy_percent"):
+            try:
+                with open(path) as f:
+                    most = max(most, int(f.read()))
+            except (OSError, ValueError):
+                pass
+        return most
+
     async def gpu_limit(self, watts):
         """Changes LACT's power limit and nothing else of what is set there. Answers with the limit that holds now, 0 if it didn't work."""
         self.limiting = self.limiting or asyncio.Lock()

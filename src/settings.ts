@@ -44,7 +44,7 @@ export interface Settings {
   heroZoom: boolean;
   /** The slow movements on Home go on without anyone at the controller. */
   keepMoving: boolean;
-  saver: boolean; // on battery-powered devices nothing on Home moves by itself
+  power: 'auto' | 'full' | 'save'; // whether the plugin holds back by itself (power.ts)
   updates: boolean; // looks on GitHub for a newer version
   /** Quick Access as a card with a rail of icons beside it. */
   floatQuick: boolean;
@@ -118,11 +118,13 @@ export interface Settings {
 }
 
 const KEY = 'scarlett-shell';
-const defaults: Settings = { coverTint: true, keepMoving: false, saver: true, updates: true, quickClean: true, look: true, font: true, lights: true, lightsOn: true, lightsMode: 'game', lightsColour: '#FFE2BD', lightsLevel: 70, lightsCount: 0, hub: true, sgdb: true, quickBright: true, quickGpu: true, letters: true, glassKeys: true, cloudNote: true, welcome: true, homeRise: true, installWindow: true, clockScreen: true, clockAfter: 5, quickSmart: true, intro: true, pulse: true, pauseLive: true, goMiddle: false, moments: true, quickFrost: true, liveGlass: 20, pauseFrame: true, gamePage: true, hideTop: true, glassFooter: true, pure: true, liquid: true, gameGlass: -1, pauseGlass: -1, home: true, glow: true, menus: true, steamMenu: true, animations: true, curtain: true, returnHome: true, tileStyle: 'square', tileSize: 100, logos: true, minimal: false, tileOpens: 'play', accent: '#4CC2FF', highlight: '#FFFFFF', background: 'charcoal', barHome: 100, barElsewhere: 0, topBar: true, powerButton: true, settingsButton: true, heroZoom: true, floatQuick: true, quickTiles: true, quickTabs: 'top', quickGames: false, quickDownload: true, quickAdaptive: true, floatMenu: true, oneBar: true, barHide: 10, homeButton: true, barClear: 20, gameBar: true, tabStrip: false, tabsHidden: [], ownLibrary: true, ownDownloads: true, librarySort: 'recent', libraryColumns: 6, sounds: 'soft', soundVolume: 60, volumePopup: true, games: 15, corner: 24, glass: 20 };
+const defaults: Settings = { coverTint: true, keepMoving: false, power: 'auto', updates: true, quickClean: true, look: true, font: true, lights: true, lightsOn: true, lightsMode: 'game', lightsColour: '#FFE2BD', lightsLevel: 70, lightsCount: 0, hub: true, sgdb: true, quickBright: true, quickGpu: true, letters: true, glassKeys: true, cloudNote: true, welcome: true, homeRise: true, installWindow: true, clockScreen: true, clockAfter: 5, quickSmart: true, intro: true, pulse: true, pauseLive: true, goMiddle: false, moments: true, quickFrost: true, liveGlass: 20, pauseFrame: true, gamePage: true, hideTop: true, glassFooter: true, pure: true, liquid: true, gameGlass: -1, pauseGlass: -1, home: true, glow: true, menus: true, steamMenu: true, animations: true, curtain: true, returnHome: true, tileStyle: 'square', tileSize: 100, logos: true, minimal: false, tileOpens: 'play', accent: '#4CC2FF', highlight: '#FFFFFF', background: 'charcoal', barHome: 100, barElsewhere: 0, topBar: true, powerButton: true, settingsButton: true, heroZoom: true, floatQuick: true, quickTiles: true, quickTabs: 'top', quickGames: false, quickDownload: true, quickAdaptive: true, floatMenu: true, oneBar: true, barHide: 10, homeButton: true, barClear: 20, gameBar: true, tabStrip: false, tabsHidden: [], ownLibrary: true, ownDownloads: true, librarySort: 'recent', libraryColumns: 6, sounds: 'soft', soundVolume: 60, volumePopup: true, games: 15, corner: 24, glass: 20 };
 
 function load(): Settings {
   try {
-    return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    const { saver, ...kept } = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    // Until 0.64.7 there was only a switch for the battery. Who had it off wants nothing held back.
+    return { ...defaults, ...(saver === false ? { power: 'full' as const } : {}), ...kept };
   } catch {
     return defaults;
   }
@@ -131,10 +133,20 @@ function load(): Settings {
 let current = load();
 const listeners = new Set<() => void>();
 
-export const getSettings = () => current;
+/** With an almost empty battery a few things are simpler for a while. What you chose stays as it is, and is what gets saved. */
+let low = false, shown = current;
+const SIMPLE = 10, SIMPLE_BAR = 30;
+const show = () => { shown = low ? { ...current, animations: false, pauseLive: false, glass: Math.min(current.glass, SIMPLE), gameGlass: SIMPLE, pauseGlass: SIMPLE, barClear: Math.min(current.barClear, SIMPLE_BAR) } : current; };
+export const lowPower = () => low;
+export function setLow(on: boolean) { if (on === low) return; low = on; show(); notify(); }
+
+export const getSettings = () => shown;
+/** As you chose them, for the list of settings. */
+export const ownSettings = () => current;
 
 export function setSettings(change: Partial<Settings>) {
   current = { ...current, ...change };
+  show();
   try {
     localStorage.setItem(KEY, JSON.stringify(current));
   } catch { /* still applies until Steam restarts */ }
@@ -147,3 +159,4 @@ export function notify() { listeners.forEach((l) => l()); }
 export const onSettings = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
 export const useSettings = () => useSyncExternalStore(onSettings, getSettings);
+export const useOwnSettings = () => useSyncExternalStore(onSettings, ownSettings);

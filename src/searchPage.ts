@@ -5,6 +5,8 @@ import { getSettings } from './settings';
 import { currentPath } from './steam';
 
 /** Steam's search page, and your profile: the same light behind it as the library, round pictures, and results that fade out above the button hints. */
+/** Everything this page is marked with. */
+export const SEARCH_MARKS = ['data-scs-search', 'data-scs-searchlist', 'data-scs-searchtabs', 'data-scs-pagecard', 'data-scs-me', 'data-scs-searchtop', 'data-scs-searchbox'];
 const PAGE = 'data-scs-search', LIST = 'data-scs-searchlist', TABS = 'data-scs-searchtabs', CARD = 'data-scs-pagecard', ME = 'data-scs-me', TOP = 'data-scs-searchtop', BOX = 'data-scs-searchbox';
 
 export function watchSearch(doc: Document): () => void {
@@ -72,7 +74,9 @@ export const searchCss = () => (getSettings().liquid ? `
 [${TOP}]${TOPMOST}, [${TOP}]${TOPMOST}::before { opacity: 1 !important; pointer-events: auto !important; background: transparent !important; box-shadow: none !important; }
 [${TOP}]${TOPMOST} > :not([${BOX}]):not(:has([${BOX}])):not(.gpfocus):not(:has(.gpfocus)) { opacity: 0 !important; pointer-events: none !important; }
 [${BOX}]:not(#scs):not(#scs) { position: relative; isolation: isolate; background: transparent !important; color: #fff !important; }
-[${BOX}]:not(#scs):not(#scs)::before { content: ""; position: absolute; z-index: -1; inset: 3px 10px 3px 8px; border-radius: min(99px, var(--scs-pill-r, 99px)); background: var(--scs-sheen,) rgba(255,255,255,.1); box-shadow: var(--scs-rim); pointer-events: none; }
+/* In the middle of the screen. Steam leaves room at its right for the signs of its line; once one of those is selected, it is back in its place. */
+[${TOP}]:not(:has(> :not([${BOX}]):is(.gpfocus, .gpfocuswithin))) > [${BOX}]:not(#scs):not(#scs) { translate: calc((100vw - 100%) / 2); }
+[${BOX}]:not(#scs):not(#scs)::before { content: ""; position: absolute; z-index: -1; inset: 3px 9px; border-radius: min(99px, var(--scs-pill-r, 99px)); background: var(--scs-sheen,) rgba(255,255,255,.1); box-shadow: var(--scs-rim); pointer-events: none; }
 [${BOX}]:not(#scs):not(#scs):has(input:focus)::before, [${BOX}]:not(#scs):not(#scs):has(.gpfocus)::before { background: rgba(255,255,255,.2); box-shadow: var(--scs-select-rim, var(--scs-rim)); }
 [${BOX}]:not(#scs):not(#scs) > div { background: transparent !important; box-shadow: none !important; }
 [${BOX}]${TOPMOST} input, [${BOX}]${TOPMOST} input:is(:hover, :focus, .gpfocus) { border-color: transparent !important; outline: 0 !important; }

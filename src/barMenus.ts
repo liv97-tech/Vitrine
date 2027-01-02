@@ -71,9 +71,9 @@ export function wifiRows(): Row[] {
 
 const onOff = (on: boolean) => (on ? 'On' : 'Off');
 export function batteryRows(): Row[] {
-  const { saver } = getSettings(), percent = percentOn();
+  const saves = getSettings().power !== 'full', percent = percentOn();
   return [
-    { key: 'saver', icon: 'leaf', label: 'Save battery', note: onOff(saver), stay: true, run: () => setSettings({ saver: !getSettings().saver }) },
+    { key: 'saver', icon: 'leaf', label: 'Save battery', note: onOff(saves), stay: true, run: () => setSettings({ power: getSettings().power === 'full' ? 'auto' : 'full' }) },
     { key: 'percent', icon: 'percent', label: 'Show percentage', note: onOff(percent), stay: true, run: () => setPercent(!percentOn()) },
     { key: 'settings', icon: 'settings', label: 'Power settings', run: () => settingsAt('Power') },
   ];

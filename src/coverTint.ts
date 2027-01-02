@@ -9,7 +9,7 @@ import { report } from './report';
  * The Library in the main colour of the chosen cover. Worked out once per game from a picture of a few pixels, and only drawn while it
  * changes: nothing here is blurred and nothing moves by itself, so it costs no power while you look at it.
  */
-const W = 24, H = 36, PLAIN = '70 76 92', WAIT = 140;
+const W = 24, H = 36, PLAIN = '70 76 92', WAIT = 110, KNOWN = 50, AHEAD = 250;
 const known = new Map<number, string>();
 
 /** Calm enough to read white text on. A cover in greys gives a quiet blue grey. */
@@ -37,7 +37,14 @@ async function tintFor(g: Game): Promise<string> {
   return PLAIN;
 }
 
-export function useCoverTint(layer: RefObject<HTMLDivElement | null>, game: Game | undefined, on: boolean) {
+/** `near`: the covers you can get to next. Their colours are worked out while you rest on this one. */
+export function useCoverTint(layer: RefObject<HTMLDivElement | null>, game: Game | undefined, on: boolean, near: () => Game[]) {
+  useEffect(() => {
+    if (!on || !game) return;
+    let gone = false;
+    const t = setTimeout(async () => { for (const g of near()) { if (gone) return; await tintFor(g); } }, AHEAD);
+    return () => { gone = true; clearTimeout(t); };
+  }, [game?.appid, on]);
   useEffect(() => {
     const el = layer.current;
     if (!on || !game || !el) return;
@@ -49,7 +56,7 @@ export function useCoverTint(layer: RefObject<HTMLDivElement | null>, game: Game
       el.style.backgroundColor = `rgb(${tint})`;
       el.setAttribute('data-on', '');
       report('Library colour', tint);
-    }, el.hasAttribute('data-on') ? WAIT : 0);
+    }, !el.hasAttribute('data-on') ? 0 : known.has(game.appid) ? KNOWN : WAIT);
     return () => { gone = true; clearTimeout(t); };
   }, [game?.appid, on]);
 }

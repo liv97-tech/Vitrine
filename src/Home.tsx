@@ -144,7 +144,7 @@ function Home() {
               onSecondaryActionDescription={live ? 'Close game' : undefined}
               onOptionsButton={() => openPage(g)} onOptionsActionDescription="Game page"
               onMenuButton={() => openOptions(g, live)} onMenuActionDescription="Options">
-              {settings.glow && <Picture className="scs-halo" sources={shot && on ? [shot] : shape.picture === 'wide' ? a.wide : a.tall} />}
+              {settings.glow && <div className="scs-halo-box"><Picture className="scs-halo" sources={shot && on ? [shot] : shape.picture === 'wide' ? a.wide : a.tall} /></div>}
               <div className="scs-art" style={{ '--scs-high': placed(g) } as any}>
                 {shape.picture !== 'wide' && <Picture className="scs-tall" sources={a.tall} />}
                 {(shape.picture !== 'cover' || big) && <Picture className="scs-wide" sources={a.wide} />}

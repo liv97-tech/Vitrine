@@ -1,18 +1,35 @@
 import { changes, every } from './guard';
 import { report } from './report';
+import { onPower, powerNow } from './power';
 import { getSettings, onSettings } from './settings';
+import { currentPath } from './steam';
 
 /*
  * Keeps Home cool. Whatever moves there makes Steam draw the whole screen again, and at 4K every blur in it is worked out anew each
  * time, also one that can't be seen.
  *  - Steam keeps blurs as large as the screen around with no opacity, for its menus and questions. They have none until they are shown.
- *  - After a while without a hand on the controller, the slow movements rest as well, unless they are to keep moving.
+ *  - After a while without a hand on the controller, the slow movements rest as well, unless they are to keep moving: that is for Home only.
+ *  - And for as long as there is a reason to hold back (power.ts).
  */
+/*
+ * The zoom and the glow move in small steps, and each step has the whole screen drawn. So they take them at the same moments: one beat for
+ * both, 15 in a second. Their lengths are whole numbers of it, and `inTime` puts them on it, also after they have rested.
+ */
+const BEAT = 1000 / 15;
+export const ZOOM_STEPS = 82, ZOOM = Math.round(BEAT * 4 * ZOOM_STEPS * 100) / 100, PULSE_STEPS = 7, PULSE = Math.round(BEAT * 4 * PULSE_STEPS * 100) / 100;
+/** How far to move a start so that it falls on the beat. */
+export const offBeat = (start: number) => Math.round(start / BEAT) * BEAT - start;
+function inTime(doc: Document) {
+  (doc as any).getAnimations?.().forEach((a: any) => {
+    if (!/^scs-(breathe|pulse)$/.test(a.animationName ?? '') || a.playState !== 'running' || a.pending || a.startTime === null) return;
+    const by = offBeat(a.startTime + (a.effect?.getTiming?.().delay ?? 0));
+    if (Math.abs(by) > 2) a.startTime += by;
+  });
+}
 const HIDDEN = 'data-scs-unseen', IDLE = 'data-scs-idle';
 const AFTER = 15_000;
 /** With a battery nothing moves by itself at all: on Home that alone took as much power as all the rest. */
 const CALM = 'data-scs-calm';
-const battery = () => !!(window as any).SystemPowerStore?.m_bHasBattery;
 
 export function watchRest(doc: Document): () => void {
   const win = doc.defaultView as any;
@@ -22,8 +39,6 @@ export function watchRest(doc: Document): () => void {
   const unseen = (el: Element) => { for (let e: Element | null = el; e && e !== doc.body; e = e.parentElement) if (Number(win.getComputedStyle(e).opacity) === 0) return e; return null; };
   const other = changes(doc, 3);
   const look = () => {
-    const calm = getSettings().saver && battery();
-    if (doc.body.hasAttribute(CALM) !== calm) { doc.body.toggleAttribute(CALM, calm); report('Saves battery', calm ? 'yes' : 'no battery, or switched off'); }
     if (doc.visibilityState === 'hidden' || doc.body.hasAttribute(IDLE)) return; // nothing is drawn, or nothing has changed
     held.forEach((_, el) => { if (!el.isConnected || !unseen(el)) free(el); });
     if (!other()) return;
@@ -42,17 +57,26 @@ export function watchRest(doc: Document): () => void {
   };
   const timer = every(win, 'home', look, 3000);
   look();
-  const changed = onSettings(() => { if (getSettings().keepMoving) doc.body.removeAttribute(IDLE); look(); });
-
   let last = Date.now();
-  const used = () => { last = Date.now(); if (doc.body.hasAttribute(IDLE)) doc.body.removeAttribute(IDLE); };
+  const moves = () => getSettings().power === 'full' || (getSettings().keepMoving && currentPath(doc).startsWith('/library/home'));
+  const settle = () => {
+    const { rest, calm } = powerNow(), idle = rest || (Date.now() - last > AFTER && !moves());
+    if (doc.body.hasAttribute(CALM) !== calm) doc.body.toggleAttribute(CALM, calm);
+    if (doc.body.hasAttribute(IDLE) !== idle) doc.body.toggleAttribute(IDLE, idle);
+    if (!idle) inTime(doc);
+  };
+  settle();
+  const begun = (e: AnimationEvent) => { if (/^scs-(breathe|pulse)$/.test(e.animationName)) inTime(doc); };
+  doc.addEventListener('animationstart', begun, true);
+  const changed = onSettings(() => { settle(); look(); }), held2 = onPower(settle);
+  const used = () => { last = Date.now(); if (doc.body.hasAttribute(IDLE)) settle(); };
   const HEARD = ['vgp_onbuttondown', 'vgp_ondirection', 'vgp_onfocus', 'mousemove', 'keydown', 'touchstart'];
   HEARD.forEach((n) => doc.addEventListener(n, used, { capture: true, passive: true }));
-  const idle = every(win, 'home', () => { if (!getSettings().keepMoving && Date.now() - last > AFTER && !doc.body.hasAttribute(IDLE)) doc.body.setAttribute(IDLE, ''); }, 5000);
+  const idle = every(win, 'home', settle, 5000);
   return () => {
     clearInterval(timer); clearInterval(idle); win.clearInterval(timer); win.clearInterval(idle);
     HEARD.forEach((n) => doc.removeEventListener(n, used, true));
-    [...held.keys()].forEach(free); doc.body.removeAttribute(IDLE); doc.body.removeAttribute(CALM); changed();
+    [...held.keys()].forEach(free); doc.body.removeAttribute(IDLE); doc.body.removeAttribute(CALM); changed(); held2(); doc.removeEventListener('animationstart', begun, true);
   };
 }
 
@@ -63,7 +87,7 @@ export const inSteps = (name: string, css: (k: number) => string, perPart: numbe
 };
 export const restCss = `
 body[${CALM}] .scs-hero.scs-ready:not(#scs):not(#scs) { animation: scs-in .2s ease-out !important; will-change: auto; }
-body[${CALM}] :is(.scs-halo, .scs-cover-glow).scs-ready:not(#scs):not(#scs) { animation: none !important; will-change: auto; }
+body[${CALM}] :is(.scs-halo-box, .scs-glow-box):not(#scs):not(#scs) { animation: none !important; will-change: auto; }
 [${HIDDEN}]:not(#scs):not(#scs):not(#scs):not(#scs), [${HIDDEN}]:not(#scs):not(#scs):not(#scs):not(#scs)::before, [${HIDDEN}]:not(#scs):not(#scs):not(#scs):not(#scs)::after { backdrop-filter: none !important; }
-body:is([${IDLE}], [data-scs-side]) :is(.scs-hero, .scs-halo, .scs-cover-glow).scs-ready:not(#scs):not(#scs) { animation-play-state: running, paused !important; }
-body:is([${IDLE}], [data-scs-side]) :is(.scs-halo, .scs-cover-glow).scs-ready:not(#scs):not(#scs) { animation-play-state: paused !important; }`;
+body:is([${IDLE}], [data-scs-side], :has(.scs-clock)) .scs-hero.scs-ready:not(#scs):not(#scs) { animation-play-state: running, paused !important; }
+body:is([${IDLE}], [data-scs-side], :has(.scs-clock)) :is(.scs-halo-box, .scs-glow-box):not(#scs):not(#scs) { animation-play-state: paused !important; }`;

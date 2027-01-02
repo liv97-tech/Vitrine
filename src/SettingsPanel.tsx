@@ -12,8 +12,9 @@ import { COLUMNS } from './Library';
 import { batteryNow, percentOn, setPercent } from './battery';
 import { extras } from './OneBar';
 import { finds } from './findSetting';
+import { POWER, Power, onPower, powerNow } from './power';
 import { Preview, Scene } from './Preview';
-import { Settings, setSettings, useSettings } from './settings';
+import { Settings, setSettings, useOwnSettings } from './settings';
 import { SOUNDS, SoundSet, playTune } from './sounds';
 import { TABS } from './tabs';
 import { VERSION, installUpdate, lookForUpdate, useUpdate } from './update';
@@ -35,18 +36,18 @@ function Row({ of = '', label = '', hint = '', scene, children }: { of?: string;
 interface Of<T> { of: Key<T>; label: string; hint: string; scene?: Scene }
 
 function Toggle(p: Of<boolean>) {
-  const s = useSettings();
+  const s = useOwnSettings();
   return <Row {...p}><ToggleField label={p.label} checked={s[p.of]} onChange={(v: boolean) => setSettings({ [p.of]: v })} /></Row>;
 }
 
 /** `follows`: until it is moved, it stands where the slider for all menus does. */
 function Percent({ max = 100, follows, ...p }: Of<number> & { max?: number; follows?: boolean }) {
-  const s = useSettings();
+  const s = useOwnSettings();
   return <Row {...p}><SliderField label={p.label} value={follows && s[p.of] < 0 ? s.glass : s[p.of]} min={0} max={max} step={5} valueSuffix="%" showValue onChange={(v: number) => setSettings({ [p.of]: v })} /></Row>;
 }
 
 function Choose({ options, then, ...p }: { of: keyof Settings; label: string; hint: string; scene?: Scene; options: { data: any; label: string }[]; then?: () => void }) {
-  const s = useSettings();
+  const s = useOwnSettings();
   return <Row {...p}><DropdownItem label={p.label} selectedOption={s[p.of]} rgOptions={options} onChange={(o) => { setSettings({ [p.of]: o.data }); then?.(); }} /></Row>;
 }
 
@@ -90,13 +91,21 @@ function SafeMode({ all }: { all?: boolean }) {
   );
 }
 
+/** Says why something stands still, so that it isn't taken for broken. */
+function Saving() {
+  const [, draw] = useState(0);
+  useEffect(() => onPower(() => draw((n) => n + 1)), []);
+  const { why } = powerNow();
+  return useContext(Guide) || useContext(Sought).query || !why ? null : <div className="scs-saving" style={{ fontSize: 12, lineHeight: 1.35, color: '#d2d6dc', margin: '0 0 8px' }}>Saving power: {why}</div>;
+}
+
 function PercentRow() {
   const [on, set] = useState(percentOn);
   return <Row of="batteryPercent" label="Battery percentage" hint="The number beside the battery in the bar. Only on a handheld or laptop, and the same switch as in Steam's Settings > Power."><ToggleField label="Battery percentage" checked={on} onChange={(v: boolean) => { set(v); setPercent(v); }} /></Row>;
 }
 
 function Options() {
-  const s = useSettings(), { there } = useLights(), guide = useContext(Guide);
+  const s = useOwnSettings(), { there } = useLights(), guide = useContext(Guide);
   const inBar = [...TABS.map((t) => t.label).filter((t) => t !== 'Home'), ...(s.oneBar ? extras() : [])];
   return (
     <>
@@ -108,7 +117,8 @@ function Options() {
         <Row of="corner" label="Round corners" hint="Windows, menus, tiles, buttons and the bar. 0 is square, 24 is how it was drawn. Above that only windows get rounder."><SliderField label="Round corners" value={s.corner} min={0} max={40} step={1} valueSuffix=" px" showValue onChange={(corner: number) => setSettings({ corner })} /></Row>
         <Toggle of="liquid" label="Bright edges" hint="A rim of light around the glass. Off is plainer: no rim, and flat pages in Settings and search." />
         <Toggle of="animations" label="Animations" hint="Fades and slides between games, pages and menus." scene="hub" />
-        <Toggle of="saver" label="Save battery" hint="On a handheld or laptop the picture and the glow on Home stand still. Without a battery it changes nothing." scene="home" />
+        <Choose of="power" label="Power use" hint="Automatic lets the glow and the zoom rest on battery, during a game or a download, and when nothing is pressed. With a low battery the glass gets simpler too. Your settings stay as they are." scene="home" options={(Object.keys(POWER) as Power[]).map((data) => ({ data, label: POWER[data] }))} />
+        <Saving />
       </Group>
 
       <Group icon="home" title="Home" scene="home">
@@ -128,7 +138,7 @@ function Options() {
           <Heading>Artwork</Heading>
           <Toggle of="logos" label="Game logos" hint="Off writes the name instead." />
           {(s.animations || guide) && <Toggle of="heroZoom" label="Slow zoom" hint="The large picture moves gently. It rests while a game runs." />}
-          {(s.animations || guide) && <Toggle of="keepMoving" label="Keep zooming hero image" hint="The large picture and its glow also move when you don't touch anything. Off, they rest after 15 seconds, which uses much less power." scene="home" />}
+          {(s.animations || guide) && <Toggle of="keepMoving" label="Keep zooming hero image" hint="The large picture and its glow also move when you don't touch anything. Off, they rest after 15 seconds, which uses much less power. It still rests when Power use finds a reason." scene="home" />}
           <Toggle of="minimal" label="Only logo and games" hint="Off adds Jump back in, and when you last played." />
         </>}
       </Group>
@@ -272,7 +282,7 @@ function NewVersion() {
   return found && <Row><ButtonItem layout="below" onClick={installUpdate}>Update to {found.version}</ButtonItem></Row>;
 }
 function Updates() {
-  const { found, said } = useUpdate(), { updates } = useSettings();
+  const { found, said } = useUpdate(), { updates } = useOwnSettings();
   return <Group icon="download" title="Updates" scene="home">
     <Row of="updates" label="Look for updates"><ToggleField label="Look for updates" description="Asks Vitrine's own GitHub page a few times a day. Each download is checked against the SHA-256 published there, and nothing is installed without you." checked={updates} onChange={(v: boolean) => setSettings({ updates: v })} /></Row>
     <Row><ButtonItem layout="below" label={`Version ${VERSION}`} description={said} onClick={() => (found ? installUpdate() : lookForUpdate())}>{found ? `Update to ${found.version}` : 'Look now'}</ButtonItem></Row>

@@ -29,7 +29,7 @@ function itemsOf(list: any): Item[] {
   return (perPc.length ? perPc.find((x) => String(x.remote_client_id) === HERE)?.item_data ?? [] : all).map(toItem).filter((x: Item) => x.appid);
 }
 
-function toNow(o: any): Now | null {
+export function toNow(o: any): Now | null {
   if (!num(o?.update_appid)) return null;
   // Since late 2026 Steam counts in a list: 2 is what comes from the net, 3 what is put in place. Before, each had a name of its own.
   const step = (i: number) => ({ got: num(o.progress?.[i]?.bytes_in_progress), total: num(o.progress?.[i]?.bytes_total), left: num(o.progress?.[i]?.estimated_time_remaining_sec) });

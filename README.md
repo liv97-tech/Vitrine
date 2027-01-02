@@ -19,7 +19,7 @@ From 0.64.7 on, Vitrine tells you when there is a new version and shows what is 
 - **Home:** tall covers that open wide, or square tiles that stay square. Press down for time played, achievements, screenshots and news.
 - **One bar:** pages, Wi-Fi, controllers, settings and power in one row, with menus that open below it. Handhelds and laptops get a battery there too. The same bar over a running game.
 - **Quick Access:** big sliders and tiles, in a floating glass panel.
-- **Library and downloads:** Steam and Epic side by side, in the colour of the game you choose, and a ring that shows how far a download is.
+- **Library and downloads:** Steam, Epic, GOG and others side by side, in the colour of the game you choose, and a ring that shows how far a download is.
 - **Away and back:** a clock with your games after a few minutes, and a welcome after sleep.
 
 Every part can be switched off. Help > What options do shows each option as a small moving picture.
@@ -28,7 +28,7 @@ Every part can be switched off. Help > What options do shows each option as a sm
 
 | Part | Needs |
 | --- | --- |
-| Epic games | The Decky plugin Unifideck |
+| Games from Epic, GOG, Amazon and others | The Decky plugin Unifideck |
 | Changing artwork | The Decky plugin SteamGridDB |
 | Graphics card page | LACT |
 | Light strip | An ASUS board with an AURA controller (USB 0b05:19af) |

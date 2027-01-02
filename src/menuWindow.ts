@@ -240,7 +240,6 @@ export const menuCss = () => `
 [data-scs-bar]:not(#scs)::before, [data-scs-bar]:not(#scs)::after { background: none !important; box-shadow: none !important; }
 [data-scs-bar]:not(#scs) { scrollbar-width: none !important; } [data-scs-bar]:not(#scs)::-webkit-scrollbar { display: none !important; }
 [data-scs-row="static"]:not(#scs) { position: relative !important; }
-[data-scs-row]:is(.gpfocus, :has(.gpfocus)):not(#scs):not(#scs) :is(div, span) { opacity: 1 !important; }
 [data-scs-dot="long"]:not(#scs):not(#scs):not(#scs) { display: none !important; }
 [data-scs-dot]:not(#scs):not(#scs) { background: var(--scs-accent) !important; box-shadow: none !important; }
 [data-scs-row]:is(.gpfocus, :has(.gpfocus)) [data-scs-dot]:not(#scs):not(#scs) { background: var(--scs-on-select) !important; }
@@ -309,3 +308,6 @@ export function keepMenuDressed(): () => void {
     dressed.forEach((_, name) => run(name, `(() => { ${clear} return true; })()`));
   };
 }
+
+/** Of its own, as the browser would otherwise look at every box of every page when the selection moves (rareCss.ts). */
+export const rowFocusCss = '[data-scs-row]:is(.gpfocus, :has(.gpfocus)):not(#scs):not(#scs) :is(div, span) { opacity: 1 !important; }';

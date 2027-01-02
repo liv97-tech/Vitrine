@@ -1,7 +1,7 @@
 /** Finding an option by any word of its name, its explanation or its group, also by words other people use for the same thing. */
 const ALSO: string[][] = [
   ['see-through', 'transparent', 'transparency', 'opacity', 'glass', 'blur'], ['colour', 'color', 'tint', 'theme'], ['round', 'corner', 'radius', 'edges'],
-  ['quick access', 'qam'], ['artwork', 'hero', 'picture', 'image', 'cover'], ['battery', 'watt', 'energy'], ['lights', 'led', 'rgb', 'aura'],
+  ['quick access', 'qam'], ['artwork', 'hero', 'picture', 'image', 'cover'], ['battery', 'watt', 'energy', 'power use', 'saving'], ['lights', 'led', 'rgb', 'aura'],
   ['typeface', 'font'], ['hides', 'hide', 'show'], ['animations', 'motion', 'smooth'], ['clock', 'screensaver', 'time'], ['bar', 'top bar', 'header'], ['graphics card', 'gpu'],
 ];
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

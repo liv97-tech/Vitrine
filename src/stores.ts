@@ -7,6 +7,9 @@ import { report } from './report';
 export const STORES: Record<string, string> = {
   epic: 'Epic', gog: 'GOG', amazon: 'Amazon', ubisoft: 'Ubisoft', ea: 'EA', battlenet: 'Battle.net', microsoft: 'Xbox', gamevault: 'GameVault', itch: 'itch.io',
 };
+/** Those with a sign of their own. Amazon, Xbox and GameVault are not among Simple Icons and get the tag of a shop. */
+const SIGNS = ['epic', 'gog', 'ubisoft', 'ea', 'battlenet', 'itch'] as const;
+export const signOf = (store?: string) => SIGNS.find((s) => s === store);
 const FROM = /\b(epic|gog|amazon|ubisoft|ea|battlenet|microsoft|gamevault|itch):[a-z0-9][\w.-]*/i;
 const KEY = 'scarlett-shell-stores-2';
 const w = window as any;

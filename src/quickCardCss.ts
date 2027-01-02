@@ -81,7 +81,7 @@ ${part('card')} [${FLAT}~="own"], ${part('rail')} [${FLAT}~="own"] { background:
 [${WAIT}]${id} { opacity: 0 !important; transition: none !important; }
 [${LEAVING}]${id} { opacity: 0 !important; }
 ${animations ? `[${DROP}]:not([${WAIT}])${id} { transition: opacity .2s ease-out !important; }
-[${LEAVING}]${id} { transition: opacity .13s ease-out !important; }` : ''}
+[${LEAVING}]${id} { transition: opacity .13s ease-out !important; }` : `[${LEAVING}]${id} { opacity: 0 !important; transition: none !important; }`}
 [${STILL}]${id} { transition: none !important; transform: none !important; }
 [${LIST}]${id} { max-height: var(--scs-list) !important; }
 ${tab} { background: var(--scs-spot) !important; border-radius: 0 !important; box-shadow: none !important; outline: none !important; }

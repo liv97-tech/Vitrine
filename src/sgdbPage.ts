@@ -6,7 +6,7 @@ import { ambient } from './ambient';
  * blurred copy of each picture, which becomes the glow of the selected one.
  */
 export function sgdbCss(): string {
-  const wrap = '#sgdb-wrap:not(#scs)', pic = ':is(#images-container, .sgdb-modal-official-assets, .sgdb-modal-details) .image-wrap:not(#scs):not(#scs):not(#scs)', on = `:is(${pic}.gpfocus, :not(:has(> * > .image-wrap.gpfocus)) > * > .image-wrap:not(#scs):not(#scs):not(#scs):hover)`;
+  const wrap = '#sgdb-wrap:not(#scs)', pic = ':is(#images-container, .sgdb-modal-official-assets, .sgdb-modal-details) .image-wrap:not(#scs):not(#scs):not(#scs)', on = `:is(${pic}.gpfocus, :is(#images-container, .sgdb-modal-official-assets, .sgdb-modal-details):not(:has(.image-wrap.gpfocus)) .image-wrap:not(#scs):not(#scs):not(#scs):hover)`;
   const ring = 'inset 0 0 0 2px rgba(255,255,255,.75), inset 0 3px 0 rgba(255,255,255,.3)';
   return `
 ${wrap} { position: relative; isolation: isolate; background: transparent !important; }

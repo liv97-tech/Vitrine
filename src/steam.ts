@@ -1,3 +1,4 @@
+import { powerNow } from './power';
 import { STORES, learnStores, storeOf } from './stores';
 import { Navigation, Router, findVar } from '@decky/ui';
 import { toaster } from '@decky/api';
@@ -226,7 +227,8 @@ export function usePoll<T>(read: () => T, ms: number): T {
       return JSON.stringify(next) === JSON.stringify(old) ? old : next;
     });
     tick();
-    const t = setInterval(() => { if (!playingNow()) tick(); }, ms);
+    let turn = 0; // on battery every other time is enough
+    const t = setInterval(() => { if (!playingNow() && !(powerNow().calm && ++turn % 2)) tick(); }, ms);
     return () => clearInterval(t);
   }, []);
   return value;

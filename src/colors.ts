@@ -1,5 +1,5 @@
-import { inSteps } from './restful';
-import { getSettings } from './settings';
+import { PULSE, PULSE_STEPS, inSteps } from './restful';
+import { getSettings, lowPower } from './settings';
 import { settingsOpen } from './settingsPage';
 
 /*
@@ -69,11 +69,14 @@ const gameGlow = `
 .scs-cover-store:not(#scs), .scs-cover-get:not(#scs) { background: var(--scs-soft, none), rgba(10,12,18,.62); box-shadow: none; }
 .scs-time svg:not(#scs) { color: #fff; opacity: .75; }`;
 
-/** That light breathes, slowly and only a little. It rests while a game runs or a menu is open. */
+/**
+ * That light breathes, slowly and only a little. It rests while a game runs or a menu is open. What breathes is a box around it: the blur inside
+ * is then drawn once and only faded, where on the same element it was worked out again for every step.
+ */
 const pulseCss = `
-.scs-glow .scs-sel .scs-halo.scs-ready:not(#scs), .scs-cover.scs-focus .scs-cover-glow.scs-ready:not(#scs) { will-change: opacity; animation: scs-pulse 2s linear .35s infinite alternate; }
-.scs-busy .scs-sel .scs-halo.scs-ready:not(#scs), body:has(.scs-layer) .scs-halo.scs-ready:not(#scs) { animation-play-state: paused; }
-${inSteps('scs-pulse', (k) => `opacity: ${Math.round((0.9 - 0.4 * k) * 1000) / 1000}`, 7)}`;
+.scs-glow .scs-sel .scs-halo-box:has(> .scs-ready), .scs-cover.scs-focus .scs-glow-box:has(> .scs-ready) { will-change: opacity; animation: scs-pulse ${PULSE}ms linear .35s infinite alternate; }
+.scs-busy .scs-sel .scs-halo-box:not(#scs), body:has(.scs-layer) .scs-halo-box:not(#scs) { animation-play-state: paused; }
+${inSteps('scs-pulse', (k) => `opacity: ${Math.round((1 - 0.4444 * k) * 1000) / 1000}`, PULSE_STEPS)}`;
 
 /** The colours as CSS variables, for the plugin's own parts and, where they were changed, for the Scarlett Look theme. */
 export function colorCss(): string {
@@ -91,7 +94,7 @@ export function colorCss(): string {
   const glass = flat ? 0 : Math.max(0, Math.min(80, Number(s.glass) || 0));
   // One glass for everything: colours come through stronger, and a single fine edge is lit from above. No lines or boxes inside it.
   const liquid = s.liquid;
-  const lens = s.liquid ? 'blur(30px) saturate(1.9) brightness(.94)' : 'blur(24px)';
+  const lens = lowPower() ? 'none' : s.liquid ? 'blur(30px) saturate(1.9) brightness(.94)' : 'blur(24px)';
   const rim = 'inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 1px rgba(255,255,255,.09)';
   const sheen = 'linear-gradient(rgba(255,255,255,.06), rgba(255,255,255,0) 45%)';
   own.push(`--scs-lens: ${lens}`, `--scs-rim: ${liquid ? rim : 'inset 0 1px 0 rgba(255,255,255,.1)'}`, `--scs-pill-sheen: ${s.liquid ? `${sheen},` : ' '}`, `--scs-pill-rim: ${s.liquid ? rim : '0 0 #0000'}`, `--scs-sheen: ${liquid ? `${sheen},` : ' '}`);
@@ -117,7 +120,8 @@ export function colorCss(): string {
   if (s.background !== 'charcoal') {
     theme.push(...all.map((c, i) => `--scl-${NAMES[i]}: rgb(${c.join(' ')})`), `--scl-bg-rgb: ${all[0].join(' ')}`);
   }
-  return `:root:root { ${[...own, ...theme].join('; ')}; }${glassy ? glassRing : ''}${s.pure ? gameGlow : ''}${s.glow && s.pulse && s.animations ? pulseCss : ''}`;
+  const simple = lowPower() ? '\n*:not(#scs):not(#scs):not(#scs):not(#scs):not(#scs), *:not(#scs):not(#scs):not(#scs):not(#scs):not(#scs)::before, *:not(#scs):not(#scs):not(#scs):not(#scs):not(#scs)::after { backdrop-filter: none !important; }' : '';
+  return `${simple}:root:root { ${[...own, ...theme].join('; ')}; }${glassy ? glassRing : ''}${s.pure ? gameGlow : ''}${s.glow && s.pulse && s.animations ? pulseCss : ''}`;
 }
 
 /** Decky's picker speaks "hsla(200, 50%, 40%, 1)". */

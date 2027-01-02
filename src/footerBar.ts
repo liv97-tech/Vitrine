@@ -28,21 +28,23 @@ export const LINES = { a: 'M8.4 16.2 12 7.8l3.6 8.4M9.7 13.4h4.6', b: 'M9.4 7.8h
   cross: 'M8.4 8.4l7.2 7.2M15.6 8.4l-7.2 7.2', circle: 'M12 7.9a4.1 4.1 0 1 0 0 8.2 4.1 4.1 0 0 0 0-8.2z', square: 'M8.3 8.3h7.4v7.4H8.3z', triangle: 'M12 7.4l4.3 7.4H7.7z' } as const;
 type Drawn = keyof typeof LINES;
 const ALIKE: Record<string, Drawn> = { start: 'menu', options: 'menu', select: 'view', share: 'view', create: 'view' };
-const KEYS = 'keys', STEAM = 'steam'; // the keyboard's keys, and Steam's own button
+const KEYS = 'keys', STEAM = 'steam', DECK = 'deck'; // the keyboard's keys, and Steam's own button: its logo, or the word where that is what it says
+/** STEAM in thin lines, as on the button of a Steam Deck. */
+const WORD = 'M13.6 9.5c-.5-.7-1.2-1-2-1-1.2 0-2 .7-2 1.7 0 2.3 4.2 1.3 4.2 3.6 0 1-.9 1.7-2.2 1.7-1 0-1.8-.4-2.3-1.1M16.1 8.5h5M18.6 8.5v7M27.2 8.5h-3.7v7h3.7M23.5 12h3.3M29 15.5l2.6-7 2.6 7M29.9 13.2h3.4M36.4 15.5v-7l2.7 4.4 2.7-4.4v7';
 const url = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 function signOf(x: Element): string | null {
   if (x.getAttribute('role') === 'img' && x.firstElementChild && !/^svg$/i.test(x.tagName)) return x.textContent?.trim() && !x.querySelector('img, svg') ? KEYS : null;
-  if (/^svg$/i.test(x.tagName)) { const [, , w, h] = (x.getAttribute('viewBox') ?? '').split(/\s+/).map(Number); return /steam/i.test(x.getAttribute('aria-label') ?? '') || w > h * 2.4 ? STEAM : null; }
+  if (/^svg$/i.test(x.tagName)) { const [, , w, h] = (x.getAttribute('viewBox') ?? '').split(/\s+/).map(Number); return w > h * 2.4 ? DECK : /steam/i.test(x.getAttribute('aria-label') ?? '') ? STEAM : null; }
   const m = /\/([a-z0-9]+)(?:_color|_outlined|_knockout)*_button_([a-z]+)(?:-\d)?\.(?:svg|png)/i.exec(x.getAttribute('src') ?? '');
   if (!m) return null;
   const n = m[2].toLowerCase(), name: string = n === 'x' && /^ps/i.test(m[1]) ? 'cross' : ALIKE[n] ?? n;
-  return name === STEAM || name in LINES ? name : null;
+  return name === STEAM ? (/^sd$/i.test(m[1]) ? DECK : STEAM) : name in LINES ? name : null;
 }
 
 /** Which button a hint is about, by Steam's own numbers. The letters differ from controller to controller, and a keyboard has none. */
 const OK = 0, CANCEL = 1, THIRD = 2, FOURTH = 3, GUIDE = 8, VIEW = 10, MENU = 11;
 const PLACE: Record<number, number> = { [GUIDE]: 0, [OK]: 2, [MENU]: 3, [THIRD]: 4, [FOURTH]: 5, [VIEW]: 6, [CANCEL]: 8 };
-const BY_SIGN: Record<string, number> = { steam: GUIDE, a: OK, cross: OK, b: CANCEL, circle: CANCEL, x: THIRD, square: THIRD, y: FOURTH, triangle: FOURTH, menu: MENU, view: VIEW };
+const BY_SIGN: Record<string, number> = { steam: GUIDE, deck: GUIDE, a: OK, cross: OK, b: CANCEL, circle: CANCEL, x: THIRD, square: THIRD, y: FOURTH, triangle: FOURTH, menu: MENU, view: VIEW };
 function buttonOf(item: Element, sign: string | null): number {
   const key = Object.keys(item).find((k) => k.startsWith('__reactFiber$'));
   let at = key ? (item as any)[key] : null;
@@ -185,6 +187,7 @@ export function footerCss(): string {
   const pill = `content: "" !important; position: absolute !important; inset: auto !important; top: var(--scs-ft) !important; height: var(--scs-fh) !important; box-sizing: border-box; z-index: -1; border-radius: min(99px, var(--scs-pill-r, 99px)) !important; pointer-events: none;
   background: var(--scs-sheen,) var(--scs-pill) !important; backdrop-filter: var(--scs-pill-blur) !important; box-shadow: var(--scs-pill-rim), 0 ${u(5)} ${u(18)} rgba(0,0,0,var(--scs-pill-shade)) !important;`;
   const logo = url(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='#fff'>${shapes.steam}</svg>`);
+  const word = url(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 51 24' fill='none' stroke='#fff' stroke-linecap='round' stroke-linejoin='round'><rect x='1' y='2.6' width='49' height='18.8' rx='9.4' stroke-width='1.5' stroke-opacity='.8'/><path stroke-width='1.7' d='${WORD}'/></svg>`);
   const ring = (lines: string) => url(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10.4' stroke-width='1.5' stroke-opacity='.8'/><path stroke-width='1.9' d='${lines}'/></svg>`);
   return `${barClearCss(getSettings().barClear, `[${FOOT}]`)}
 /* Over a game nothing can blur what is behind it, so there it is darker to stay readable. */
@@ -204,6 +207,8 @@ ${at} [${NTH}], ${at} [${NTH}] * { text-transform: none !important; letter-spaci
 ${at} [${DROP}] { display: none !important; }
 ${(Object.keys(LINES) as Drawn[]).map((k) => `${at} img[${KEY}="${k}"] { content: ${ring(LINES[k])}; transform: none !important; }`).join('\n')}
 ${at} img[${KEY}="${STEAM}"] { content: ${logo}; transform: none !important; }
+${at} [${KEY}="${DECK}"] { width: ${u(46.75)} !important; height: ${u(22)} !important; max-width: none !important; flex: none !important; transform: none !important; }
+${at} img[${KEY}="${DECK}"] { content: ${word}; } ${at} svg[${KEY}="${DECK}"] { background: ${word} center / contain no-repeat; } ${at} svg[${KEY}="${DECK}"] > * { display: none; }
 ${at} svg[${KEY}="${STEAM}"] { width: ${u(22)} !important; height: ${u(22)} !important; background: ${logo} center / contain no-repeat; } ${at} svg[${KEY}="${STEAM}"] > * { display: none; }
 ${at} [${KEY}="${KEYS}"], ${at} [${KEY}="${KEYS}"] * { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fff !important; }
 ${at} [${KEY}="${KEYS}"] [${CAP}] { display: grid !important; place-items: center; box-sizing: border-box !important; height: ${u(21)} !important; min-width: ${u(21)} !important; padding: 0 ${u(6)} !important; border-radius: calc(${u(6)} * var(--scs-k, 1)) !important; box-shadow: inset 0 0 0 ${u(1.35)} rgba(255,255,255,.8) !important; font-size: ${u(11.5)} !important; font-weight: 600 !important; line-height: 1 !important; }
