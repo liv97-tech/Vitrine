@@ -2,11 +2,12 @@ import { quickRoots } from './flatten';
 import { every, isOff } from './guard';
 import { fontCss } from './look';
 import { run } from './menuWindow';
+import { mainDoc } from './quickPanes';
 import { getSettings } from './settings';
 
 /** Steam's notifications have a window of their own, out of reach from here, so this is sent into it as text: it must not use anything outside itself.
  *  They get the round, dark glass of the menus; size, words and timing stay Steam's. */
-function dressToasts(on: boolean, font: string) {
+function dressToasts(on: boolean, font: string, vars: string) {
   const w = window as any, KEY = '__scsToasts', MARK = 'data-scs-toast', ID = 'scs-toast-css', BAR = 'data-scs-toastbar';
   if (w[KEY]) { w[KEY].disconnect(); delete w[KEY]; }
   document.getElementById(ID)?.remove();
@@ -14,8 +15,10 @@ function dressToasts(on: boolean, font: string) {
   if (!on) return;
   const at = `[${MARK}]:not(#scs)`;
   document.head.appendChild(Object.assign(document.createElement('style'), { id: ID, textContent: `${font}
-${at} { translate: -12px 0; border-radius: calc(14px * var(--scs-k, 1)) !important; border-color: transparent !important; outline: none !important; overflow: hidden !important;
-  background: linear-gradient(rgba(255,255,255,.1), rgba(255,255,255,.03)), rgb(30 27 36 / .94) !important;
+:root { ${vars} }
+/* Ends where the button hints below it end, with room between the two. Its window can't be moved, so it gives up a little of its width. */
+${at} { translate: -12px -12px; width: 277px !important; min-width: 0 !important; box-sizing: border-box !important; border-radius: calc(14px * var(--scs-k, 1)) !important; border-color: transparent !important; outline: none !important; overflow: hidden !important;
+  background: linear-gradient(rgba(255,255,255,.1), rgba(255,255,255,.03)), rgb(var(--scs-page, 30 27 36) / .94) !important;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), inset 0 1px 0 rgba(255,255,255,.28), 0 6px 18px rgba(0,0,0,.35) !important; }
 [${BAR}="track"]:not(#scs) { background: rgba(255,255,255,.2) !important; } [${BAR}="fill"]:not(#scs) { background: rgba(255,255,255,.94) !important; }
 /* An achievement: its picture round and clear of the edge; unlocked, the medal turns gold and light runs over it once. */
@@ -48,15 +51,20 @@ ${at} { translate: -12px 0; border-radius: calc(14px * var(--scs-k, 1)) !importa
 
 export function watchToasts(): () => void {
   let title = '', busy = false, stopped = false;
-  let sent: boolean | null = null;
-  const send = (to: string, on: boolean) => { sent = getSettings().font; return run(to, `(${dressToasts.toString()})(${on}, ${JSON.stringify(sent ? fontCss : '')})`); };
+  let sent = '';
+  /** The colour and the corners of everything else. */
+  const looks = (): [string, string] => {
+    const root = mainDoc()?.documentElement, s = root?.ownerDocument.defaultView?.getComputedStyle(root);
+    return [getSettings().font ? fontCss : '', ['--scs-page', '--scs-k'].flatMap((n) => { const v = s?.getPropertyValue(n).trim(); return v ? [`${n}: ${v};`] : []; }).join(' ')];
+  };
+  const send = (to: string, on: boolean) => { const [font, vars] = looks(); sent = font + vars; return run(to, `(${dressToasts.toString()})(${on}, ${JSON.stringify(font)}, ${JSON.stringify(vars)})`); };
   const check = async () => {
     const uid = [...quickRoots.values()].map((d) => /uid\d+/.exec(d.title)?.[0]).find(Boolean);
     if (busy || stopped || !uid || !getSettings().liquid || isOff('dialogs')) return;
     busy = true;
     try {
       const to = `notificationtoasts_${uid}`, there = await run(to, '!!window.__scsToasts');
-      if (there.success && (there.result !== true || sent !== getSettings().font) && !stopped) await send(to, true);
+      if (there.success && (there.result !== true || sent !== looks().join('')) && !stopped) await send(to, true);
       if (there.success) title = to;
     } finally { busy = false; }
   };

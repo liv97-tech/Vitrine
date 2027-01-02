@@ -17,6 +17,9 @@ export function quickCardCss(): string {
   const { animations } = getSettings();
   return `${tileCss()}${quickGamesCss()}${chatCss()}
 ${part('clear')}, ${part('clear')}::before, ${part('clear')}::after { background: transparent !important; backdrop-filter: none !important; box-shadow: none !important; border-color: transparent !important; }
+/* What is new has a green dot, which Steam puts in the corner of a box that isn't drawn here. So it stands at the end of the line with the title. */
+${part('card')} [role="button"] > div > div:last-child:has(> svg:only-child > circle:only-child[r="25"]):not(#scs):not(#scs) { top: 27px !important; right: 20px !important; width: 7px !important; height: 7px !important; line-height: 0 !important; transform: translateY(-50%); }
+${part('card')} [role="button"] > div > div:last-child > svg:only-child:has(> circle:only-child[r="25"]):not(#scs):not(#scs) { display: block !important; width: 7px !important; height: 7px !important; color: #7BE06A !important; }
 ${part('card')} [role="tabpanel"] { background: transparent !important; } /* before it is looked at for the first time it would flash in the page's colour */
 ${part('card')}[${RIM}]::after { content: "" !important; display: block !important; position: absolute !important; inset: var(--scs-t0, 0) var(--scs-r) var(--scs-f) var(--scs-l) !important; width: auto !important; height: auto !important; margin: 0 !important; z-index: 6; pointer-events: none; background: none !important; border: 1px solid var(--scs-edge) !important; box-sizing: border-box; border-radius: var(--scs-corner) !important; box-shadow: var(--scs-rim) !important; opacity: 1 !important; transform: none !important; }
 ${part('card')}, ${part('rail')} { background: var(--scs-menu) !important; backdrop-filter: var(--scs-blur) !important; clip-path: var(--scs-clip) !important; border-color: transparent !important; box-shadow: none !important; border-radius: 0 !important; }

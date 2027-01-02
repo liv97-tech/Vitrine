@@ -5,7 +5,7 @@
 const LIGHT = 'rgba(255,255,255,.14)', FAINT = 'rgba(255,255,255,.72)';
 export function chatCss(): string {
   const r = (n: number) => `calc(${n}px * var(--scs-k, 1))`, pill = (n: number) => `min(${n}px, var(--scs-pill-r, 99px))`;
-  const at = '[data-scs-float="card"]:not(#scs):not(#scs):not(#scs):not(#scs) .friendsui-container', msg = `${at} .ChatMessageBlock`, mine = `${msg}:has(> .msg.isCurrentUser, > * > .msg.isCurrentUser, .ChatSpeaker.isCurrentUser)`;
+  const at = '[data-scs-float="card"]:not(#scs):not(#scs):not(#scs):not(#scs) .friendsui-container', alone = `[data-scs-quick]:not([data-scs-wide]) ${at}`, msg = `${at} .ChatMessageBlock`, mine = `${msg}:has(> .msg.isCurrentUser, > * > .msg.isCurrentUser, .ChatSpeaker.isCurrentUser)`;
   return `
 /* Steam fades the side you aren't in to less than half and writes who is offline in dark grey. That is for black, on glass it can't be read. */
 ${at} .FriendsAndChatsFocusWithin .friendlist > *, ${at}.FriendsAndChatsFocusWithin .friendlist > *, ${at} .SteamDeckChats .multiChatDialog > * { opacity: 1 !important; }
@@ -18,6 +18,11 @@ ${at} .friend.offline .avatarHolder img.avatar { filter: brightness(.88) saturat
 /* L1 and R1 go on working, only their signs are gone. */
 ${at} .FriendsListSteamDeckTabs > :not(.FriendsListTab) { display: none !important; }
 ${at} .FriendsListSteamDeckTabs { justify-content: space-evenly !important; }
+/* Without a chat the list is as wide as the panel, and its name stands where that of every other page does. */
+${alone} .FriendsListAndChatsSteamDeck > :has(> .friendlist), ${alone} .friendlist, ${alone} .friendlist > *, ${alone} .FriendsListTabPanel { width: 100% !important; min-width: 0 !important; max-width: 100% !important; }
+${alone} .FriendsListAndChatsSteamDeck > :has(> .friendlist) { flex: 1 0 100% !important; }
+/* Steam pulls the whole page up a little, below a line of its own that isn't there in the card. */
+[data-scs-float="card"]:not(#scs):not(#scs):not(#scs) .tab_Friends { margin-top: 0 !important; }
 /* No line of shadow below the icons, which Steam draws while you are in the list. */
 ${['.friendlist', '.friendListHeaderContainer', '.FriendsListSteamDeckTopSection', '.FriendsListSteamDeckTabs', '.FriendsListTabPanelContainer', '.FriendsListTabPanel'].flatMap((x) => ['', '::before', '::after'].map((e) => `${at} ${x}${e}`)).join(', ')} { box-shadow: none !important; border-color: transparent !important; background: none !important; }
 ${at} .FriendsListTabPanelContainer div:empty:not([class*="vatar"]):not([role]), ${at} .FriendsListTabPanelContainer ~ div:empty { background-image: none !important; }
@@ -34,6 +39,8 @@ ${at} .avatarHolder.offline .avatarStatus { display: none !important; }
 ${at} .FriendsListTab svg { color: #fff !important; fill: #fff !important; opacity: .72; }
 ${at} .FriendsListTab.Active svg, ${at} .FriendsListTab.gpfocus svg { opacity: 1; }
 ${at} :is(.chatHeader, .chatHeader.gpfocuswithin) { transition: none !important; border-color: transparent !important; box-shadow: none !important; background: none !important; }
+${at} .chatHeader > *:not(.RightSideButtonContainer), ${at} .chatHeader .no-drag { background-color: transparent !important; background-image: none !important; box-shadow: none !important; }
+${at} .chatHeader > .gpfocus:not(.RightSideButtonContainer) { background-color: rgba(255,255,255,.18) !important; border-radius: ${r(14)} !important; }
 ${at} .chatHeader + *, ${at} .ChatRoomGroupDialog_contents { box-shadow: none !important; border-top-color: rgba(255,255,255,.12) !important; }
 ${at} .chatBody > div:empty, ${at} .chatBody > :not(.chatStack) > div:empty, ${at} .ChatHistorySelector { background: none !important; box-shadow: none !important; }
 ${at} .chatBody::before, ${at} .chatBody::after, ${at} .FriendChatTypingNotification { background: none !important; box-shadow: none !important; }

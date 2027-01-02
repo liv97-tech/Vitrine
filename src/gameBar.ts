@@ -1,10 +1,11 @@
 import { Navigation } from '@decky/ui';
+import { batteryHtml, batteryName, batteryNow } from './battery';
 import { colorCss } from './colors';
 import { Row, dropCss, powerRows } from './DropMenu';
 import { IconName, shapes } from './icons';
 import { run, titles } from './menuWindow';
 import { away, barCss, playing } from './OneBar';
-import { padRows, watchWifi, wifiKnown, wifiRows } from './barMenus';
+import { batteryRows, batteryTop, padRows, watchWifi, wifiKnown, wifiRows } from './barMenus';
 import { Item, Status, connections, press, readStatus, settingsPage } from './TopBar';
 import { Over, OverEntry, OverModel, overBar, overCss } from './overBar';
 import { dropFrame, grabFrame } from './frame';
@@ -34,7 +35,7 @@ const padHtml = (x: Item) => (x.pieces.length ? `<div class="scs-tb-item scs-tb-
 
 interface Built { model: OverModel; act: Map<string, () => void>; /** Choices after which the menu stays. */ stay: Set<string> }
 function build(g: Game, status: Status, doc: Document): Built {
-  const { tabsHidden, animations } = getSettings();
+  const { tabsHidden, animations } = getSettings(), battery = batteryNow();
   const act = new Map<string, () => void>(), stay = new Set<string>();
   const entries: OverEntry[] = [];
   const add = (key: string, label: string, html: string, go?: () => void, more: Partial<OverEntry> = {}) => { entries.push({ key, label, html, ...more }); if (go) act.set(key, go); };
@@ -61,6 +62,7 @@ function build(g: Game, status: Status, doc: Document): Built {
     if (rows.length) menu(`pad${i}`, 'Controller', padHtml(x), rows, { own: true, wide: 28 }); else add(`pad${i}`, 'Controller', padHtml(x), () => press(doc, x.at), { own: true });
   });
   const face = status.after.find((x) => x.kind === 'face');
+  if (battery && shown('Battery')) menu('battery', batteryName(battery), `<span class="scs-bat-box">${batteryHtml(battery)}</span>`, batteryRows(), { live: true, wide: 28, top: batteryTop() });
   if (shown('Settings')) add('settings', 'Settings', svg('settings'), settingsPage);
   if (face?.src && shown('My profile')) add('me', 'My profile', `<img class="scs-one-face" src="${quoted(absolute(face.src))}" alt="">`, () => press(doc, face.at), { own: true });
   if (shown('Power')) {
@@ -140,12 +142,14 @@ export function keepGameBar(main: Document): () => void {
   let kindNow = '';
   let endWifi: (() => void) | undefined, often: ReturnType<typeof setInterval> | undefined;
   const again = () => { if (link && fresh()) link.call('update', built!.model); };
-  const wifiMenu = (on: boolean) => {
+  /** A menu whose rows change by themselves was opened or closed. */
+  const liveMenu = (key: string, on: boolean) => {
     clearInterval(often); endWifi?.(); endWifi = undefined;
-    if (on) { endWifi = watchWifi(); often = setInterval(again, 700); }
+    if (on) { if (key === 'wifi') endWifi = watchWifi(); often = setInterval(again, 700); }
   };
   const act = (what: string) => {
-    if (what === 'wifi/+' || what === 'wifi/-') return wifiMenu(what === 'wifi/+');
+    const menu = /^(\w+)\/([+-])$/.exec(what);
+    if (menu) return liveMenu(menu[1], menu[2] === '+');
     report('In-game choice', what);
     const run = built?.act.get(what);
     try { run?.(); } catch (e) { report('In-game choice', `${what}: ${e}`); }
@@ -179,7 +183,7 @@ export function keepGameBar(main: Document): () => void {
   const off = onAnyMenu((side) => {
     open = side === MAIN && wanted();
     if (open) { picture().catch((e) => report('Picture of the game', String(e))); if (link && (!at || at === menuDocument(main))) show(); else check(); return; }
-    turn++; endLive(); live = false; wifiMenu(false);
+    turn++; endLive(); live = false; liveMenu('', false);
     if (side !== MAIN) { if (frame || getSettings().moments) { frame = ''; dropFrame(); } link?.hide(); clearInterval(pulse); away(false); cover(main, false); if (link) note(); }
   });
   // During play only now and then, to be ready when the button is pressed.
@@ -187,5 +191,5 @@ export function keepGameBar(main: Document): () => void {
   const timer = setInterval(() => { if (link && resting() && ++beat % 5) return; check(); }, 1500);
   const offSettings = onSettings(() => { check(); });
   check();
-  return () => { stopped = true; wifiMenu(false); endLive(); off(); offSettings(); clearInterval(timer); clearInterval(pulse); drop(); };
+  return () => { stopped = true; liveMenu('', false); endLive(); off(); offSettings(); clearInterval(timer); clearInterval(pulse); drop(); };
 }

@@ -3,6 +3,7 @@ import { DownloadsPage } from './DownloadsPage';
 import { Library } from './Library';
 import { onPlain, openSteams, plainNow, wantsPlain } from './pages';
 import { failed, isOff } from './guard';
+import { shell } from './shell';
 import { useSettings } from './settings';
 
 type Which = 'library' | 'downloads';
@@ -29,7 +30,7 @@ function Page({ which, original }: { which: Which; original?: ReactNode }) {
   const s = useSettings();
   const [plain, setPlain] = useState(() => original !== undefined && (which === 'library' ? plainNow(which) : wantsPlain(which)));
   useEffect(() => (original === undefined ? undefined : onPlain((asked) => { if (asked === which) setPlain(true); })), []);
-  const steams = original === undefined ? <Leave to={which} /> : <>{original}</>;
-  if (plain || isOff(which) || !(which === 'library' ? s.ownLibrary : s.ownDownloads)) return steams;
-  return <Safe which={which} fallback={steams}>{which === 'library' ? <Library /> : <DownloadsPage />}</Safe>;
+  const steams = original === undefined ? <Leave to={which} /> : original;
+  if (plain || isOff(which) || !(which === 'library' ? s.ownLibrary : s.ownDownloads)) return shell(steams);
+  return shell(<Safe which={which} fallback={steams}>{which === 'library' ? <Library /> : <DownloadsPage />}</Safe>);
 }

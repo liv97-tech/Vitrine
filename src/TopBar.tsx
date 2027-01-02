@@ -1,3 +1,5 @@
+import { openBattery } from './barMenus';
+import { BatterySign, batteryCss, batteryName, useBattery } from './battery';
 import { Sign } from './signs';
 import { Focusable, Navigation, Router } from '@decky/ui';
 import { ReactNode, useEffect, useRef } from 'react';
@@ -174,9 +176,14 @@ function readHeader(header: HTMLElement): Status {
   let time = '', timeAt = Infinity;
   const items: Item[] = [];
   const boxes = new Map<Item, Piece>();
+  // On a web page such as the Store the browser's buttons and address stand before the search field. They are still there for a moment after
+  // going back, and passed for controllers.
+  const field = header.querySelector('input'), search = field?.parentElement;
+  const ofBrowser = (el: Element) => !!field && !!search && search !== header && !search.contains(el) && !!(el.compareDocumentPosition(field) & 4 /* comes before it */);
   groups(header).forEach(({ list, hit }, at) => {
     // Steam keeps signs it doesn't show, such as a second search icon, in their place; one would pass for a controller.
     if (list.every((p) => win.getComputedStyle(p.el).opacity === '0')) return;
+    if (list.every((p) => ofBrowser(p.el))) return;
     if (list.every((p) => p.text)) {
       const clock = CLOCK.exec(list.map((p) => p.text).join(' '));
       if (clock && !time) { time = clock[0].trim(); timeAt = list[0].box.left; }
@@ -218,7 +225,11 @@ function readHeader(header: HTMLElement): Status {
   // Your picture belongs after the clock, also when no clock was found.
   const before = items.filter((i) => i.left < timeAt && i.kind !== 'face');
   // Search comes first and the network last. Between them are controllers and batteries, also when a battery shows no colour.
-  before.forEach((x, i) => { if (x.kind === 'icon' && i > 0 && i < before.length - 1) x.kind = 'pad'; });
+  // A device with a battery of its own shows that one after the network. A battery's level is a drawing within the drawing.
+  const end = before[before.length - 1], level = (x?: Item) => !!x && (x.kind === 'pad' || /<svg[^]*<svg/i.test(x.pieces.map((p) => p.html ?? '').join('')));
+  const net = before.length - ((window as any).SystemPowerStore?.m_bHasBattery && level(end) ? 2 : 1);
+  before.splice(net + 1); // that battery is drawn afresh as well (battery.tsx)
+  before.forEach((x, i) => { if (x.kind === 'icon' && i > 0 && i !== net) x.kind = 'pad'; });
   before.forEach((x) => { const all = boxes.get(x); if (x.kind === 'pad' && all) x.pieces = [all]; });
   return { time, before: before.filter((x) => x.kind !== 'icon'), after: items.filter((i) => i.left >= timeAt || i.kind === 'face') };
 }
@@ -254,23 +265,25 @@ const LEFT = 11;
 const RIGHT = 12;
 
 
-function Plain({ icon, label, open, children }: { icon: IconName; label: string; open: (el: HTMLElement) => void; children?: ReactNode }) {
+function Plain({ icon, label, open, children }: { icon?: IconName; label: string; open: (el: HTMLElement) => void; children?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   return (
     <Focusable noFocusRing ref={ref} className="scs-tb-item scs-tb-plain scs-tb-go" focusClassName="scs-focus" aria-label={label}
       onActivate={() => { try { open(ref.current!); } catch (e) { console.error(`[Scarlett Shell] ${label}:`, e); } }} onOKActionDescription={label}>
-      <Icon name={icon} />
+      {icon && <Icon name={icon} />}
       {children}
     </Focusable>
   );
 }
 
 export const settingsPage = () => Navigation.Navigate('/settings');
-export function connections() {
+/** One page of Steam's Settings. */
+export function settingsAt(page: string) {
   const steam = (Router.WindowStore?.GamepadUIMainWindowInstance as any)?.Navigator;
-  if (typeof steam?.Settings === 'function') steam.Settings('Internet');
+  if (typeof steam?.Settings === 'function') steam.Settings(page);
   else settingsPage();
 }
+export const connections = () => settingsAt('Internet');
 
 /** Opens Steam's Settings; the page spreads out from the button. */
 export function openSettings(el: HTMLElement, go: () => void = settingsPage) {
@@ -316,6 +329,7 @@ export function press(doc: Document, at: number) {
 
 export function TopBar({ here = 'Home' }: { here?: string }) {
   const { topBar, tabStrip, tabsHidden, powerButton, settingsButton } = useSettings();
+  const battery = useBattery();
   const ref = useRef<HTMLDivElement>(null);
   const status = usePoll<Status>(() => readStatus(ref.current?.ownerDocument), 1000);
   const online = usePoll(() => navigator.onLine !== false, 2000);
@@ -355,6 +369,7 @@ export function TopBar({ here = 'Home' }: { here?: string }) {
       {status.before.map((x, i) => <Mirrored key={`b${i}`} item={x} press={() => press(ref.current!.ownerDocument, x.at)} />)}
       {progress && !tabs.some((t) => t.label === 'Downloads') && <Plain icon="download" label="Downloads" open={openDownloads}><Ring part={progress.part} held={progress.held} /></Plain>}
       <Plain icon={online ? 'wifi' : 'nowifi'} label="Connections" open={(el) => openSettings(el, connections)} />
+      {battery && !tabsHidden.includes('Battery') && <Plain label={batteryName(battery)} open={openBattery}><BatterySign b={battery} /></Plain>}
       <div className="scs-tb-time">{status.time}</div>
       {status.after.map((x, i) => <Mirrored key={`a${i}`} item={x} press={() => press(ref.current!.ownerDocument, x.at)} />)}
       </div>
@@ -362,7 +377,7 @@ export function TopBar({ here = 'Home' }: { here?: string }) {
   );
 }
 
-export const topBarCss = `
+export const topBarCss = `${batteryCss}
 /* Steam's bar is only hidden from view while this one is there, and comes back if the selection ever ends up in it. */
 body:has(.scs-topbar):not(:has(#header .gpfocus)) #header:not(#scs):not(#scs) { opacity: 0 !important; pointer-events: none !important; }
 body:has(#header .gpfocus) .scs-topbar { visibility: hidden; }

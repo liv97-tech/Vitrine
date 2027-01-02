@@ -9,8 +9,17 @@ import { keepMenuDressed } from './menuWindow';
 import { currentPath, overlayOf } from './steam';
 import { useSettings } from './settings';
 import { curtainCss, still } from './styles';
+import { report } from './report';
 import { lift } from './topLayer';
 import { dressWindows } from './windows';
+
+/** This lies over every page of Steam's. Whatever fails in here goes by itself: without this, all of Steam would show an error instead. */
+class Fence extends Component<{ of: string; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(e: Error) { console.error(`[Scarlett Shell] ${this.props.of}:`, e); report(`${this.props.of}, left out`, String(e?.message ?? e).slice(0, 200)); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
 
 /** Steam's own spinner. If this Steam doesn't have it, or it fails, a plain ring turns instead. */
 class Spinner extends Component<{}, { failed: boolean }> {
@@ -72,7 +81,7 @@ export function Host() {
     const later = [400, 2500].map((ms) => setTimeout(look, ms));
     return () => later.forEach(clearTimeout);
   }, []);
-  return <><span ref={ref} style={{ display: 'none' }} />{main && <Parts />}</>;
+  return <><span ref={ref} style={{ display: 'none' }} />{main && <Fence of="Vitrine"><Parts /></Fence>}</>;
 }
 
 /** Styles Steam's windows and draws the cover over starting games. */
@@ -84,5 +93,5 @@ function Parts() {
   useEffect(keepMenuDressed, []);
   useEffect(() => (ref.current ? keepGameBar(ref.current.ownerDocument) : undefined), []);
   useEffect(() => { setPage(ref.current?.ownerDocument ?? null); return () => setPage(null); }, []);
-  return <><span ref={ref} style={{ display: 'none' }} />{curtain && <Cover key={curtain.key} curtain={curtain} />}<ClockScreen /><SavedNote /><Entrance /></>;
+  return <><span ref={ref} style={{ display: 'none' }} />{curtain && <Fence key={curtain.key} of="Game intro"><Cover curtain={curtain} /></Fence>}<Fence of="Clock screen"><ClockScreen /></Fence><Fence of="Cloud message"><SavedNote /></Fence><Fence of="Welcome"><Entrance /></Fence></>;
 }

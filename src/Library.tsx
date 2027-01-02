@@ -6,6 +6,7 @@ import { Icon } from './Icon';
 import type { IconName } from './icons';
 import { openOptions } from './Options';
 import { Picture } from './Picture';
+import { coverTintCss, sideGlassCss, useCoverTint } from './coverTint';
 import { useFollow } from './follow';
 import { openDownloads } from './pages';
 import { report } from './report';
@@ -87,7 +88,7 @@ function Side({ icon, label, count, note, hint = 'Show', now, open, focus, up }:
 const ICONS: Record<string, IconName> = { installed: 'download', owned: 'gamepad', all: 'library', favorite: 'star', nonsteam: 'link', apps: 'tools', hidden: 'eyeoff' };
 
 export function Library() {
-  const { librarySort, libraryColumns, glow, animations, letters } = useSettings();
+  const { librarySort, libraryColumns, glow, animations, letters, coverTint, barClear, liquid } = useSettings();
   const columns = COLUMNS.includes(libraryColumns) ? libraryColumns : 6;
   const lists = usePoll<Shelf[]>(shelves, 5000);
   const running = usePoll(runningIds, 1500);
@@ -110,6 +111,8 @@ export function Library() {
 
   const index = Math.max(0, games.findIndex((g) => g.appid === chosen));
   const current = games[index];
+  const tint = useRef<HTMLDivElement>(null);
+  useCoverTint(tint, current, coverTint);
   // Rows are added as you get near them: a library can hold thousands of games.
   const [depth, setDepth] = useState(0);
   const count = Math.max(depth, Math.floor(index / columns) + 7);
@@ -179,7 +182,8 @@ export function Library() {
     <Focusable ref={root} className={`scs-home scs-lib${still(animations)}`} flow-children="column" navEntryPreferPosition={NavEntryPositionPreferences.PREFERRED_CHILD}
       onButtonDown={buttons as any} onSecondaryButton={sort} onSecondaryActionDescription="Sort" onOptionsButton={search} onOptionsActionDescription="Search"
       {...(query ? { onCancelButton: () => { setQuery(''); top(); toMain(); }, onCancelActionDescription: 'Clear search' } : {})}>
-      <style>{topBarCss + libraryCss}</style>
+      <style>{topBarCss + libraryCss + coverTintCss + sideGlassCss(barClear, liquid)}</style>
+      {coverTint && <div ref={tint} className="scs-lib-tint" />}
       <TopBar here="Library" />
       <Focusable className="scs-lib-body" flow-children="row" navEntryPreferPosition={NavEntryPositionPreferences.PREFERRED_CHILD}>
         <div className="scs-lib-side">
@@ -247,9 +251,9 @@ body:has(.scs-lib) #Footer { background: transparent !important; box-shadow: non
 const libraryCss = `${pagesCss}
 .scs-lib-side { position: relative; flex: none; width: 21em; margin: 0 4em 0 4.4em; display: flex; flex-direction: column; min-height: 0; }
 .scs-lib-side::before { content: ""; position: absolute; inset: -.4em -1.2em -.4em; border-radius: var(--scs-corner, 2.4em); background: var(--scs-sheen,) rgba(16,18,26,.3); box-shadow: var(--scs-rim); pointer-events: none; }
-.scs-lib-keys { display: flex; align-items: center; gap: .6em; height: 3.83em; color: #C5C5C5; font-size: 1.2em; }
+.scs-lib-keys { display: flex; align-items: center; justify-content: center; gap: .6em; height: 3.83em; color: #C5C5C5; font-size: 1.2em; }
 .scs-lib-keys .scs-bumper { font-size: .95em; }
-.scs-lib-group { padding: 1.1em 1em .5em; font-size: 1.25em; color: #A9A9A9; }
+.scs-lib-group { padding: 1.1em 1em .5em; font-size: 1.25em; color: #A9A9A9; text-align: center; }
 .scs-side { position: relative; display: flex; align-items: center; gap: 1.1em; height: 4.2em; padding: 0 1.4em; border-radius: calc(1.4em * var(--scs-k, 1)); cursor: pointer; transition: background-color .12s, color .12s; }
 .scs-side svg { flex: none; width: 1.9em; height: 1.9em; opacity: .8; }
 .scs-side span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 1.45em; font-weight: 500; }

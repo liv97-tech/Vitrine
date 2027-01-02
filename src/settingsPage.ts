@@ -1,3 +1,4 @@
+import { select } from './tabs';
 import { ambient } from './ambient';
 import { every, later, observe } from './guard';
 import { classesOf } from './classes';
@@ -16,6 +17,7 @@ const ROW = 'data-scs-setrow'; // a page in that list; "on" is the one that is o
 const FLOATS = ['--scs-setmove', '--scs-setsize', '--scs-setclip', '--scs-setfoot', '--scs-setend'];
 const SEP = 'data-scs-sep'; // lines between the pages in that list
 const ADDRESS = 'data-scs-address'; // the line with the address in Steam's store
+const WEB = 'data-scs-web'; // the box Steam keeps free for its store, which is a window of its own on top of it
 /** Set while Settings opens from the button on Home. */
 export const REVEAL = 'data-scs-reveal';
 
@@ -159,6 +161,37 @@ export function watchSettingsPage(doc: Document): () => void {
     if (old && old !== row) old.removeAttribute(ADDRESS);
     row?.setAttribute(ADDRESS, '');
   };
+  /**
+   * The store starts below Steam's top line. Without that line it gets its room too, but only on Steam's own sites: elsewhere it matters where you are.
+   * Steam takes the box away with the page, so nothing of this stays behind.
+   */
+  const web = () => {
+    const old = doc.querySelector(`[${WEB}]`);
+    const top = doc.querySelector(`:is(#header, ${classesOf('bars')?.('Header') ?? '#header'})`);
+    const own = getSettings().hideTop && /^\/steamweb/.test(currentPath(doc)) && /^\s*(https:\/\/)?(store\.steampowered|steamcommunity|help\.steampowered)\.com(\/|\s*$)/.test(top?.querySelector('div')?.textContent ?? '');
+    if (!own) return old?.removeAttribute(WEB);
+    if (old) return;
+    Array.from(doc.querySelectorAll<HTMLElement>('#Main div:empty')).find((x) => {
+      const b = x.getBoundingClientRect();
+      return b.width > win.innerWidth * 0.98 && b.height > win.innerHeight * 0.7 && b.top > 4 && b.top < win.innerHeight * 0.13 && win.getComputedStyle(x).position === 'absolute';
+    })?.setAttribute(WEB, '');
+  };
+  const arrives = new win.MutationObserver(() => { if (/^\/steamweb/.test(currentPath(doc)) && !doc.querySelector(`[${WEB}]`)) web(); });
+  arrives.observe(doc.body, { childList: true, subtree: true });
+  /**
+   * Up from the top of a page led into Steam's line, which came back for it. The selection stays on the page instead.
+   * On web pages and in Steam's search that line is needed: for the address, and for the field.
+   */
+  let on: Element | null = null, up = 0;
+  const pressed = (e: any) => { up = e.detail?.button === 9 ? Date.now() : 0; };
+  const moved = (e: any) => {
+    const to = e.target as Element, top = to.closest?.(`:is(#header, ${classesOf('bars')?.('Header') ?? '#header'})`);
+    if (!top) { on = to; return; }
+    if (!getSettings().hideTop || Date.now() - up > 400 || !on?.isConnected || /^\/(steamweb|externalweb|search)/.test(currentPath(doc))) return;
+    const back = on;
+    win.queueMicrotask(() => select(back));
+  };
+  doc.addEventListener('vgp_ondirection', pressed, true); doc.addEventListener('vgp_onfocus', moved, true);
   let leaves = 0;
   const bare = () => { [PAGE, REVEAL].forEach((a) => doc.documentElement.removeAttribute(a)); unmark(); };
   let known = { at: '', rows: false, until: 0 };
@@ -176,6 +209,7 @@ export function watchSettingsPage(doc: Document): () => void {
     const now = open || known.rows || /\/controllerconfigurator\/main/.test(at);
     doc.documentElement.toggleAttribute(NOTOP, getSettings().hideTop); // everywhere: the Scarlett bar has all of it
     address();
+    web();
     if (now === styled && open === before) return;
     styled = now;
     win.clearTimeout(leaves);
@@ -191,7 +225,9 @@ export function watchSettingsPage(doc: Document): () => void {
   path();
   return () => {
     clearInterval(watch);
-    observer.disconnect();
+    observer.disconnect(); arrives.disconnect();
+    doc.removeEventListener('vgp_ondirection', pressed, true); doc.removeEventListener('vgp_onfocus', moved, true);
+    doc.querySelector(`[${WEB}]`)?.removeAttribute(WEB);
     win.clearTimeout(timer); win.clearTimeout(leaves);
     win.removeEventListener('resize', soon);
     open = styled = false; opened.delete(doc);
@@ -209,6 +245,12 @@ export function settingsPageCss(header = '#header', footer = '#Footer'): string 
   const page = getSettings().liquid ? ambient('fixed') : 'rgb(var(--scs-page, 28 28 28))';
   return `
 [${NOTOP}]:not(#scs):not(#scs) ${header}:not(#scs):not(:has(.gpfocus)) { opacity: 0 !important; pointer-events: none !important; }
+/* Up to Steam's line, and it has its room again. A video over the whole screen is left alone. */
+[${NOTOP}] ${header}:not(:has(.gpfocus)) ~ * [${WEB}]:not(#scs):not([style*="fixed"]) { top: calc(-1 * var(--basicui-header-height, 40px)) !important; height: auto !important; bottom: 0 !important; }
+body:has([${WEB}]) :is(#Footer, ${footer}):not(#scs):not(#scs):not(#scs) { background: rgb(31 42 53) !important; }
+/* The store would cut off the top of the pills: here they are a little lower, and stand in the middle of the strip with their buttons. */
+body:has([${WEB}]) :is(#Footer, ${footer}):not(#scs):not(#scs):not(#scs):not(#scs)::before, body:has([${WEB}]) :is(#Footer, ${footer}):not(#scs):not(#scs):not(#scs):not(#scs)::after { top: 10% !important; height: 80% !important; box-sizing: border-box !important; background: rgba(255,255,255,.1) !important; }
+body:has([${WEB}]) :is(#Footer, ${footer}) [data-scs-hints]:not(#scs):not(#scs):not(#scs):not(#scs) { translate: none !important; }
 [${ADDRESS}]:not(#scs):not(#scs):not(:has(.gpfocus)):not(.gpfocus) { opacity: 0 !important; pointer-events: none !important; }
 ${on} :is(#Footer, ${footer}):not(#scs):not(#scs) { background: transparent !important; box-shadow: none !important; border-color: transparent !important; }
 [${PAGE}] body { background: ${page} !important; }
@@ -225,7 +267,8 @@ ${on} [${LIST}="clear"]:not(#scs):not(#scs)::before, ${on} [${LIST}="clear"]:not
 ${on} [${LIST}="card"]:not(#scs):not(#scs) { background: rgb(var(--scs-raised, 40 40 40)) !important; border-radius: var(--scs-corner) !important; border-color: transparent !important; box-shadow: none !important; }
 ${on} [${FLOAT}]:not(#scs):not(#scs):not(#scs):not(#scs) { background: transparent !important; box-shadow: none !important; isolation: isolate; transform-origin: 0 0 !important; translate: var(--scs-setmove) !important; scale: var(--scs-setsize) !important; clip-path: var(--scs-setclip) !important; }
 ${on} [${FLOAT}]:not(#scs):not(#scs):not(#scs):not(#scs)::before { content: "" !important; display: block !important; position: absolute !important; inset: 0 0 var(--scs-setfoot) 0 !important; width: auto !important; height: auto !important; margin: 0 !important; z-index: -1 !important; pointer-events: none !important; opacity: 1 !important; border: 0 !important; border-radius: var(--scs-corner) !important; background: ${getSettings().liquid ? 'var(--scs-soft)' : 'rgb(var(--scs-raised, 40 40 40))'} !important; box-shadow: ${getSettings().liquid ? 'var(--scs-soft-rim)' : 'none'} !important; }
-${on} [${FLOAT}] > div:not(#scs) { background: transparent !important; scrollbar-width: none !important; }
+/* Steam leaves room above the first page for its top line, which isn't there: as much as below the last one is enough. */
+${on} [${FLOAT}] > div:not(#scs) { background: transparent !important; scrollbar-width: none !important; padding-top: 16px !important; -webkit-mask: linear-gradient(transparent 2px, #000 18px, #000 calc(100% - 26px), transparent calc(100% - 4px)) !important; }
 ${on} [${ROW}]:not(#scs):not(#scs) { background: transparent !important; color: #fff !important; border-radius: calc(10px * var(--scs-k, 1)) !important; clip-path: inset(1px 10px round calc(10px * var(--scs-k, 1))) !important; box-shadow: none !important; animation: none !important; }
 ${on} [${ROW}]:not(#scs):not(#scs)::before, ${on} [${ROW}]:not(#scs):not(#scs)::after { background: transparent !important; box-shadow: none !important; animation: none !important; }
 ${on} [${ROW}]:not(#scs):not(#scs) :is(div, span, svg) { color: inherit !important; opacity: 1 !important; }

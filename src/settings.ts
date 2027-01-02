@@ -42,6 +42,10 @@ export interface Settings {
   powerButton: boolean;
   settingsButton: boolean;
   heroZoom: boolean;
+  /** The slow movements on Home go on without anyone at the controller. */
+  keepMoving: boolean;
+  saver: boolean; // on battery-powered devices nothing on Home moves by itself
+  updates: boolean; // looks on GitHub for a newer version
   /** Quick Access as a card with a rail of icons beside it. */
   floatQuick: boolean;
   /** Its switches as tiles. */
@@ -62,6 +66,7 @@ export interface Settings {
   lightsLevel: number; // 5 to 100
   lightsCount: number; // how many lights it has; 0 is not known
   quickGpu: boolean; // LACT's graphics card on the Performance page
+  coverTint: boolean; // the Library in the colour of the chosen cover
   letters: boolean; // A to Z beside the Library, sorted by name
   glassKeys: boolean; // Steam's on-screen keyboard as glass
   cloudNote: boolean; // says when a closed game's save has reached the cloud
@@ -113,7 +118,7 @@ export interface Settings {
 }
 
 const KEY = 'scarlett-shell';
-const defaults: Settings = { quickClean: true, look: true, font: true, lights: true, lightsOn: true, lightsMode: 'game', lightsColour: '#FFE2BD', lightsLevel: 70, lightsCount: 0, hub: true, sgdb: true, quickBright: true, quickGpu: true, letters: true, glassKeys: true, cloudNote: true, welcome: true, homeRise: true, installWindow: true, clockScreen: true, clockAfter: 5, quickSmart: true, intro: true, pulse: true, pauseLive: true, goMiddle: false, moments: true, quickFrost: true, liveGlass: 20, pauseFrame: true, gamePage: true, hideTop: true, glassFooter: true, pure: true, liquid: true, gameGlass: -1, pauseGlass: -1, home: true, glow: true, menus: true, steamMenu: true, animations: true, curtain: true, returnHome: true, tileStyle: 'square', tileSize: 100, logos: true, minimal: false, tileOpens: 'play', accent: '#4CC2FF', highlight: '#FFFFFF', background: 'charcoal', barHome: 100, barElsewhere: 0, topBar: true, powerButton: true, settingsButton: true, heroZoom: true, floatQuick: true, quickTiles: true, quickTabs: 'top', quickGames: false, quickDownload: true, quickAdaptive: true, floatMenu: true, oneBar: true, barHide: 10, homeButton: true, barClear: 20, gameBar: true, tabStrip: false, tabsHidden: [], ownLibrary: true, ownDownloads: true, librarySort: 'recent', libraryColumns: 6, sounds: 'soft', soundVolume: 60, volumePopup: true, games: 15, corner: 24, glass: 20 };
+const defaults: Settings = { coverTint: true, keepMoving: false, saver: true, updates: true, quickClean: true, look: true, font: true, lights: true, lightsOn: true, lightsMode: 'game', lightsColour: '#FFE2BD', lightsLevel: 70, lightsCount: 0, hub: true, sgdb: true, quickBright: true, quickGpu: true, letters: true, glassKeys: true, cloudNote: true, welcome: true, homeRise: true, installWindow: true, clockScreen: true, clockAfter: 5, quickSmart: true, intro: true, pulse: true, pauseLive: true, goMiddle: false, moments: true, quickFrost: true, liveGlass: 20, pauseFrame: true, gamePage: true, hideTop: true, glassFooter: true, pure: true, liquid: true, gameGlass: -1, pauseGlass: -1, home: true, glow: true, menus: true, steamMenu: true, animations: true, curtain: true, returnHome: true, tileStyle: 'square', tileSize: 100, logos: true, minimal: false, tileOpens: 'play', accent: '#4CC2FF', highlight: '#FFFFFF', background: 'charcoal', barHome: 100, barElsewhere: 0, topBar: true, powerButton: true, settingsButton: true, heroZoom: true, floatQuick: true, quickTiles: true, quickTabs: 'top', quickGames: false, quickDownload: true, quickAdaptive: true, floatMenu: true, oneBar: true, barHide: 10, homeButton: true, barClear: 20, gameBar: true, tabStrip: false, tabsHidden: [], ownLibrary: true, ownDownloads: true, librarySort: 'recent', libraryColumns: 6, sounds: 'soft', soundVolume: 60, volumePopup: true, games: 15, corner: 24, glass: 20 };
 
 function load(): Settings {
   try {

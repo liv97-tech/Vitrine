@@ -9,6 +9,7 @@ import { hookQuickAccess } from './QuickGames';
 import { endQuick } from './quickCard';
 import { unbrighten } from './quickPanes';
 import { watchFrost } from './frost';
+import { watchUpdates } from './update';
 import { hookHomeButton, watchStarts } from './OneBar';
 import { HomeSwitch } from './Home';
 import { Host } from './Host';
@@ -64,6 +65,7 @@ export default definePlugin(() => {
   const letGo = hookHomeButton();
   const forget = watchStarts();
   const thaw = watchFrost();
+  const noUpdates = watchUpdates();
   setTimeout(refreshHome, 500);
 
   return {
@@ -76,7 +78,7 @@ export default definePlugin(() => {
       silence();
       unhook(); endQuick(); unbrighten(); noInstalls(); unlit(); plain();
       letGo();
-      forget(); thaw();
+      forget(); thaw(); noUpdates();
       routerHook.removePatch(HOME, patch);
       routerHook.removePatch('/library', library);
       downloads.forEach(([path, p]) => routerHook.removePatch(path, p));

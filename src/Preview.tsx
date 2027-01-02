@@ -1,3 +1,4 @@
+import { BatterySign, batteryNow, percentOn } from './battery';
 import { CSSProperties, Component, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { BACKGROUNDS, roundness } from './colors';
 import { Icon } from './Icon';
@@ -18,10 +19,10 @@ export interface Spot { of: string; scene: Scene; label: string; hint: string }
 const pic = (kind: 'hero' | 'wide' | 'tall', g?: Game) => (g ? artFor(g)[kind] : []);
 const Art = ({ g, kind, className = '' }: { g?: Game; kind: 'hero' | 'wide' | 'tall'; className?: string }) => <div className={`pv-art ${className}`}>{g && <Picture sources={pic(kind, g)} />}</div>;
 
-function Bar({ s, on }: { s: Settings; on?: boolean }) {
+function Bar({ s, on, of }: { s: Settings; on?: boolean; of?: string }) {
   if (!s.topBar) return null;
   const icons: [string, IconName][] = [['Library', 'library'], ['Store', 'store'], ['Friends & Chat', 'friends'], ['Media', 'photo'], ['Downloads', 'download'], ['Wi-Fi', 'wifi'], ['Controller', 'gamepad'], ['Settings', 'settings'], ['My profile', 'user'], ['Power', 'power']];
-  return <div key={`${s.barHide}`} className={`pv-dock pv-clear${on && s.barHide ? ' pv-hides' : ''}`}><i className="pv-now"><Icon name="home" /></i>{icons.filter(([n]) => !s.tabsHidden.includes(n)).map(([n, i]) => <i key={n}><Icon name={i} /></i>)}</div>;
+  return <div key={`${s.barHide}`} className={`pv-dock pv-clear${on && s.barHide ? ' pv-hides' : ''}`}><i className="pv-now"><Icon name="home" /></i>{icons.filter(([n]) => !s.tabsHidden.includes(n)).map(([n, i]) => <i key={n}><Icon name={i} /></i>)}{(of === 'batteryPercent' || batteryNow()) && !s.tabsHidden.includes('Battery') && <i className="pv-bat"><BatterySign b={{ ...(batteryNow() ?? { level: 76, plugged: false }), percent: percentOn() }} /></i>}</div>;
 }
 const Hints = ({ s, text }: { s: Settings; text: string }) => <div className={`pv-hints${s.glassFooter ? ' pv-clear' : ' pv-flat'}`}><b>A</b>{text}</div>;
 
@@ -32,7 +33,7 @@ function Home({ s, games, of }: { s: Settings; games: Game[]; of: string }) {
   return <>
     <Art g={g} kind="hero" className={`pv-hero${s.heroZoom && s.animations ? ' pv-zoom' : ''}`} /><div className="pv-shade" />
     {of === 'hideTop' || !s.topBar ? !s.hideTop && <div className="pv-top"><Icon name="search" />Search</div> : null}
-    {(of !== 'hideTop' || s.hideTop) && <Bar s={s} on={of === 'barHide'} />}
+    {(of !== 'hideTop' || s.hideTop) && <Bar s={s} on={of === 'barHide'} of={of} />}
     <div className="pv-time">21:40</div>
     <div className="pv-low">
       {s.logos && g ? <Picture className="pv-logo" sources={artFor(g).logo} /> : <div className="pv-name">{g?.name ?? 'Your game'}</div>}
@@ -59,7 +60,7 @@ function HubScene({ s, games }: { s: Settings; games: Game[] }) {
 }
 
 const Library = ({ s, games }: { s: Settings; games: Game[] }) => <>
-  <div className="pv-plain" /><Bar s={s} />
+  <div className="pv-plain" style={s.ownLibrary && s.coverTint ? { background: 'radial-gradient(120% 95% at 62% 0%, rgb(112 52 70), rgb(50 26 38) 60%, rgb(24 16 24))' } : undefined} /><Bar s={s} />
   {s.ownLibrary ? <div className="pv-lib"><div className="pv-glass pv-list">{['All games', 'Installed', 'Favorites', 'Steam', 'Epic'].map((n, i) => <span key={n} className={i ? '' : 'pv-sel'}>{n}</span>)}</div>
     <div className="pv-grid" style={{ gridTemplateColumns: `repeat(${s.libraryColumns}, 1fr)` }}>{Array.from({ length: s.libraryColumns * 2 }, (_, i) => <Art key={i} g={games[i % games.length]} kind="tall" />)}</div>
     {s.letters && <div className="pv-abc">{'ADGJMPTW'.split('').map((c) => <i key={c}>{c}</i>)}</div>}</div>
@@ -204,7 +205,7 @@ const previewCss = `
 .pv-zoom img { animation: pv-zoom 6s ease-in-out infinite alternate; } @keyframes pv-zoom { to { transform: scale(1.14) } } .pv-blur img { filter: blur(1.6em); scale: 1.08; } .pv-moves img { animation: pv-move 4s ease-in-out infinite alternate; } @keyframes pv-move { from { transform: translateX(-3%) } to { transform: translateX(3%) } }
 .pv-glass { ${glass('var(--g)')} border-radius: var(--r); } .pv-clear { ${glass('var(--gb)')} } .pv-menu { ${glass('var(--g)')} border-radius: var(--r); } .pv-gamemenu { --g: var(--gg); } .pv-pause { --g: var(--gp); }
 .pv-liquid :is(.pv-glass, .pv-clear, .pv-menu, .pv-rail, .pv-card) { box-shadow: inset 0 .2em 0 rgba(255,255,255,.4), inset 0 0 0 .15em rgba(255,255,255,.16); } .pv-old { background: #23262e !important; border-radius: .4em; }
-.pv-dock { position: absolute; left: 50%; top: 2em; translate: -50% 0; display: flex; gap: .6em; padding: .9em 1.2em; border-radius: min(5em, var(--p)); } .pv-dock i { width: 5em; height: 4.6em; display: grid; place-items: center; border-radius: min(3em, var(--p)); } .pv-dock svg { width: 3em; height: 3em; } .pv .pv-now { background: rgba(255,255,255,.28); }
+.pv-dock { position: absolute; left: 50%; top: 2em; translate: -50% 0; display: flex; gap: .6em; padding: .9em 1.2em; border-radius: min(5em, var(--p)); } .pv-dock .pv-bat { width: auto; min-width: 5em; } .pv-dock i:not(.pv-bat) { width: 5em; } .pv-dock i { height: 4.6em; display: grid; place-items: center; border-radius: min(3em, var(--p)); } .pv-dock svg { width: 3em; height: 3em; } .pv .pv-now { background: rgba(255,255,255,.28); }
 .pv-hides { animation: pv-hide 4s ease-in-out infinite; } @keyframes pv-hide { 0%, 45% { transform: none; opacity: 1 } 60%, 90% { transform: translateY(-10em); opacity: 0 } }
 .pv-time { position: absolute; left: 3em; top: 3em; font-size: 2.6em; line-height: 1; top: 1.3em; left: 1.5em; font-weight: 600; } .pv-top { position: absolute; inset: 0 0 auto; height: 6em; background: #fff; color: #333; display: flex; align-items: center; gap: .6em; padding: 0 2em; z-index: 2; } .pv-top svg { width: 3em; }
 .pv-hints { position: absolute; right: 3em; bottom: 2em; font-size: 2em; padding: .4em .9em; border-radius: min(3em, var(--p)); display: flex; gap: .5em; align-items: center; } .pv-hints b { width: 1.4em; height: 1.4em; border: .1em solid; border-radius: 50%; display: grid; place-items: center; font-size: .8em; } .pv-hints.pv-flat { background: #000; right: 0; bottom: 0; left: 0; border-radius: 0; justify-content: flex-end; }

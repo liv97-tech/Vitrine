@@ -1,5 +1,6 @@
 import { Focusable, NavEntryPositionPreferences } from '@decky/ui';
 import { lookAhead } from './quickPanes';
+import { shell } from './shell';
 import { Component, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { failed, isOff } from './guard';
 import { Icon } from './Icon';
@@ -177,5 +178,5 @@ class Safe extends Component<{ fallback: ReactNode; children: ReactNode }, { fai
 
 export function HomeSwitch({ original }: { original: ReactNode }) {
   const { home } = useSettings();
-  return home && !isOff('home') ? <Safe fallback={original}><Home /></Safe> : <>{original}</>;
+  return shell(home && !isOff('home') ? <Safe fallback={original}><Home /></Safe> : original);
 }

@@ -148,11 +148,14 @@ const undo: (() => void)[] = [];
 /** Takes back what listens in Steam's windows, when the plugin goes. */
 export function endQuick() { stopped = true; undo.splice(0).forEach((f) => { try { f(); } catch { /* window gone */ } }); follows.forEach((x) => x.mo.disconnect()); follows.clear(); }
 /** Where the glass was for each page, as a page is often still empty while the panel opens. */
+const GLASS = 'scarlett-shell-glass'; // kept, so that the first opening after a start needn't wait for it
 const laid = new Map<string, Pane[]>();
+let laidFor = '', stored = ''; // the size of the screen that goes with them, and what is stored
+try { const k = JSON.parse(localStorage.getItem(GLASS) ?? 'null'); if (typeof k?.for === 'string' && Array.isArray(k.pages)) { k.pages.filter((x: any) => typeof x?.[0] === 'string' && Array.isArray(x[1])).forEach((x: [string, Pane[]]) => laid.set(...x)); laidFor = k.for; } } catch { /* then measured anew */ }
 const WIDE = 'scarlett-shell-chat'; // that of a chat is kept, to be right the first time too
 const wideFor = () => { const m = mainDoc()?.defaultView; return m ? `${m.innerWidth}x${m.innerHeight}` : ''; };
 let wideGlass: { for: string; panes: Pane[] } | null = (() => { try { const k = JSON.parse(localStorage.getItem(WIDE) ?? 'null'); return Array.isArray(k?.panes) ? k : null; } catch { return null; } })();
-const glassOf = (root: Element, broad: boolean) => (broad ? (wideGlass?.for === wideFor() ? wideGlass.panes : undefined) : laid.get(pageOf(root, false)));
+const glassOf = (root: Element, broad: boolean) => (broad ? (wideGlass?.for === wideFor() ? wideGlass.panes : undefined) : laidFor.startsWith(`${wideFor()} `) ? laid.get(pageOf(root, false)) : undefined);
 const pageOf = (root: Element, broad: boolean) => `${broad} ${root.querySelector('[role="tab"][aria-selected="true"]')?.id ?? ''}`;
 function leftOf(win: any): number {
   const box = boxOf(win);
@@ -205,10 +208,13 @@ function find(root: Element, win: Window): { rail: HTMLElement; card: HTMLElemen
   return null;
 }
 
+/** The lists beside the one of your friends that is open. Steam keeps them just out of sight. */
+const PARKED = '.beforeActiveTab, .afterActiveTab';
+
 /** Everything you can see or press inside an element. */
 function leaves(el: Element, win: Window): { el: Element; box: DOMRect }[] {
   return Array.from(el.querySelectorAll('*:not(svg *)')).filter((x) => (/^(svg|img|input|button|canvas|iframe|video|webview)$/i.test(x.tagName) || Array.from(x.childNodes).some((n) => n.nodeType === 3 && n.textContent?.trim())))
-    .map((x) => ({ el: x, box: x.getBoundingClientRect() })).filter(({ el: x, box }) => box.width > 1 && box.height > 1 && win.getComputedStyle(x).visibility !== 'hidden');
+    .map((x) => ({ el: x, box: x.getBoundingClientRect() })).filter(({ el: x, box }) => box.width > 1 && box.height > 1 && win.getComputedStyle(x).visibility !== 'hidden' && !x.closest(PARKED));
 }
 
 const scrollers = (card: Element, win: Window) => [card, ...Array.from(card.querySelectorAll('div'))].filter((x) => (x as HTMLElement).offsetHeight > 60 && /auto|scroll/.test(win.getComputedStyle(x).overflowY)) as HTMLElement[];
@@ -310,7 +316,7 @@ function slim(card: HTMLElement, win: Window, u: number, to: number) {
  * measured and the box around them gets as much more room at its sides, or as much less.
  */
 function fit(card: HTMLElement, win: Window, from: number, to: number): string {
-  const all = Array.from(card.querySelectorAll<HTMLElement>(SURFACES)).filter((x) => x.getClientRects().length && x.getBoundingClientRect().height > 4);
+  const all = Array.from(card.querySelectorAll<HTMLElement>(SURFACES)).filter((x) => x.getClientRects().length && x.getBoundingClientRect().height > 4 && !x.closest(PARKED));
   const field = classesOf('dialog')?.('Field');
   if (!all.length) return '';
   // Steam gives some boxes on the way a width of their own. They may not be wider than the card has room for.
@@ -363,6 +369,9 @@ export function unfloat(root: Element) {
   root.removeAttribute(WAIT);
 }
 
+/** Where the card would begin in its window, without what was added at its left. */
+const cardAt = (card: HTMLElement) => card.getBoundingClientRect().left - (parseFloat(card.style.getPropertyValue('--scs-cl')) || 0);
+
 export function floatQuick(doc: Document, root: Element) {
   const win = doc.defaultView!;
   if (!getSettings().floatQuick) { if (root.querySelector(`[${PART}]`)) unfloat(root); return; }
@@ -385,9 +394,12 @@ export function floatQuick(doc: Document, root: Element) {
     wider.set(card, more);
     // Every entry in the bar gets the same room, so more of them make the panel wider, as far as the screen's edge allows.
     const tabs = getSettings().quickTabs === 'top' && width < 300 * u && at ? iconsOf(rail)?.tabs.length ?? 0 : 0;
+    // Steam's panel keeps its width in its own pixels however tall the screen is: with a small scale on a large screen ours would leave it.
+    const room = at && !broad ? Math.min(win.innerWidth, (win.screen?.width || Infinity) - at.left) - 16 * Math.min(1, u) : Infinity;
     const grow = Math.max(0, Math.min(31 * u, tabs * 41 * u + 31.5 * u - width - more));
     const put = (name: string, v: string) => { if (card.style.getPropertyValue(name) !== v) card.style.setProperty(name, v); };
-    put('--scs-cw', `${width + more + grow}px`); put('--scs-cl', `${-more}px`);
+    const whole = width + more + grow, fits = room - Math.max(0, cardAt(card) - more);
+    put('--scs-cw', `${Math.round(Math.max(Math.min(width, 240), Math.min(whole, fits)) * 10) / 10}px`); put('--scs-cl', `${-more}px`);
   };
   if (!card.hasAttribute(PART) || !kept || kept.for !== shape) {
     if (kept) { card.removeAttribute(PART); card.style.removeProperty('--scs-cw'); card.style.removeProperty('--scs-cl'); wider.delete(card); }
@@ -412,7 +424,7 @@ export function floatQuick(doc: Document, root: Element) {
   const left0 = leftOf(win), past = left0 + win.innerWidth - (win.screen?.width || Infinity);
   // Where the window can tell its place, what lies on the screen is known exactly. Its shape alone says little: on one screen it is just narrow enough, on another it isn't.
   // Where even Steam doesn't tell, its width is held against the screen's.
-  const inSight = win.innerWidth - past, told = left0 > 0 && past > win.innerWidth * 0.12 && inSight > 240 * u && inSight < 480 * u;
+  const inSight = win.innerWidth - past, told = left0 > 0 && past > win.innerWidth * 0.12 && inSight > (at ? 200 : 240 * u) && inSight < 480 * u;
   const small = told || win.innerWidth < win.innerHeight * 1.2 || win.innerWidth < (win.screen?.width || 0) * 0.75; // a window of its own, not the whole screen
   const talk = small && (at ? broad : chatting(card, c.left, u)); // Steam keeps the place to write, out of sight, when a chat has been left
   root.toggleAttribute(LIVE, small && overGame());
@@ -586,12 +598,20 @@ export function floatQuick(doc: Document, root: Element) {
     const pane = (l: number, t: number, w: number, h: number, round: string) => ({ right: visible - l + slid - w, top: t, width: w, height: h, round });
     const main = mainDoc()?.defaultView, l = c.left + left;
     // Steam's window begins a little below the top of the screen. Where it can't tell, it lies in the middle.
-    const down = told && main ? topOf(win) - main.screenY : main ? Math.max(0, (main.innerHeight - win.innerHeight) / 2) : 0;
+    // Its box in the page tells both ways; what the window says of itself can be 0, 0 while it stands elsewhere.
+    const down = at && main ? at.top : told && main ? topOf(win) - main.screenY : main ? Math.max(0, (main.innerHeight - win.innerHeight) / 2) : 0;
     const panes = [pane(l, down + c.top + top + shell, c.right - right - l, c.bottom - foot - (c.top + top + shell), `${Math.max(0, Math.min(60, Number(getSettings().corner) || 0))}px`)];
     const spots = lying?.tabs.map((x) => x.getBoundingClientRect()).filter((b) => b.width) ?? [];
     if (spots.length) panes.push(pane(Math.min(...spots.map((b) => b.left)) - 7 * u, down + c.top + top, Math.max(...spots.map((b) => b.right)) - Math.min(...spots.map((b) => b.left)) + 14 * u, BAR * u, 'var(--scs-pill-r, 99px)'));
     const page = pageOf(root, broad), full = filled || !getSettings().quickAdaptive || lists.some((x) => x.scrollHeight > x.clientHeight + 4);
-    if (full) laid.set(page, panes);
+    // Measured while the window was still out of sight, it may lie anywhere: good enough for now, but nothing to go by later.
+    const shapeNow = `${wideFor()} ${win.innerWidth}x${win.innerHeight}`;
+    if (shapeNow !== laidFor) { laidFor = shapeNow; laid.clear(); }
+    if (full && (at || win.screenX > 0)) {
+      laid.set(page, panes);
+      const now = JSON.stringify({ for: laidFor, pages: [...laid].slice(-12) });
+      if (settled && now !== stored) try { localStorage.setItem(GLASS, stored = now); } catch { /* then only until the next start */ }
+    }
     if (full && broad && settled && JSON.stringify(wideGlass?.panes) !== JSON.stringify(panes)) { wideGlass = { for: wideFor(), panes }; try { localStorage.setItem(WIDE, JSON.stringify(wideGlass)); } catch { /* then only for now */ } }
     layPanes(full ? panes : glassOf(root, broad) ?? panes, opening ? 'now' : undefined);
     mainDoc()?.body.toggleAttribute('data-scs-chat', broad);
@@ -636,6 +656,7 @@ export function floatQuick(doc: Document, root: Element) {
     doubted.delete(root);
     refused.add(root);
     unfloat(root);
+    liftPanes(); // Steam's own look has no glass behind it
     report('Quick Access card', `not used: ${lost || !cut.length ? 'list too long' : `"${(cut[0].el.textContent || cut[0].el.tagName).trim().slice(0, 24)}" at ${size(cut[0].box)}`}, panel ${size(c)}, icons ${size(r)}`);
     return;
   }

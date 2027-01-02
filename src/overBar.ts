@@ -5,7 +5,7 @@ import { CURVE, MOVE } from './motion';
  * plain elements, listens to the controller itself, and notes down what was chosen.
  */
 interface OverRow { key: string; icon: string; label: string; note?: string; risky?: boolean }
-export interface OverEntry { key: string; label: string; html: string; /** The three dots: not in the bar, but in the corner. Always the last one. */ corner?: boolean; own?: boolean; here?: boolean; head?: { art: string[]; title: string; note: string }; rows?: OverRow[]; /** Told when its menu opens and closes, as key/+ and key/-. */ live?: boolean; wide?: number }
+export interface OverEntry { key: string; label: string; html: string; /** The three dots: not in the bar, but in the corner. Always the last one. */ corner?: boolean; own?: boolean; here?: boolean; head?: { art: string[]; title: string; note: string }; rows?: OverRow[]; /** Told when its menu opens and closes, as key/+ and key/-. */ live?: boolean; wide?: number; /** A line or two above the rows. */ top?: { title: string; note: string } }
 export interface OverModel { time: string; entries: OverEntry[]; start: string; line: number; back: string; still: boolean; frame?: string; live?: boolean; /** What the buttons do, ready to show. */ hints: string }
 export interface Over { show: (m: OverModel) => void; update: (m: OverModel) => void; hide: () => void; take: () => string[]; about: () => string; stop: () => void }
 
@@ -78,10 +78,10 @@ export function overBar(doc: Document, css: string): Over {
     if (panel) panel.remove();
     tell(e.live ? e.key : '');
     panel = make('scs-panel scs-drop' + (fresh ? '' : ' scs-swap'));
-    if (asking) {
-      const head = make('scs-panel-head');
+    if (asking || e.top) {
+      const head = make('scs-panel-head' + (asking ? '' : ' scs-mid'));
       const a = make('scs-panel-title'), b = make('scs-note');
-      a.textContent = 'A game is running'; b.textContent = 'Unsaved progress will be lost.';
+      a.textContent = asking ? 'A game is running' : e.top!.title; b.textContent = asking ? 'Unsaved progress will be lost.' : e.top!.note;
       head.appendChild(a); head.appendChild(b); panel.appendChild(head);
     } else if (e.head) {
       panel.classList.add('scs-pause');

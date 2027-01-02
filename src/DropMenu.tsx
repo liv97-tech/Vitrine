@@ -19,7 +19,7 @@ import { lift, undim } from './topLayer';
 export interface Row { icon: IconName; label: string; run: () => void; /** Asked first while a game is running. */ risky?: boolean; key?: string; /** Said at the end of the row. */ note?: string; /** The menu stays open. */ stay?: boolean }
 interface Anchor { x: number; bottom: number; width: number }
 /** `centre` hangs the menu right below its button; `head` shows a game at the top of it. */
-interface DropLook { centre?: boolean; head?: { art: string[]; plain: string[]; title: string; note: string }; /** The rows as they are now, asked for while the menu is open. */ live?: () => Row[]; watch?: () => () => void; wide?: number; /** The current download at the top of it. */ loading?: boolean }
+interface DropLook { centre?: boolean; head?: { art: string[]; plain: string[]; title: string; note: string }; /** The rows as they are now, asked for while the menu is open. */ live?: () => Row[]; watch?: () => () => void; wide?: number; /** The current download at the top of it. */ loading?: boolean; /** A line or two above the rows, as they are now. */ top?: () => { title: string; note: string } }
 
 const system = () => (window as any).SteamClient?.System ?? {};
 
@@ -136,6 +136,7 @@ function Drop({ rows: first, at, from, look = {}, closeModal }: { rows: Row[]; a
               <div><b>{look.head.title}</b><span>{look.head.note}</span></div>
             </div>
           )}
+          {look.top && !asking && (() => { const t = look.top!(); return <div className="scs-panel-head scs-mid"><div className="scs-panel-title">{t.title}</div>{t.note && <div className="scs-note">{t.note}</div>}</div>; })()}
           {asking && (
             <div className="scs-panel-head">
               <div className="scs-panel-title">A game is running</div>
@@ -180,6 +181,6 @@ export const dropCss = `
 .scs-drop .scs-prow { animation: scs-row-in .14s ease-out backwards; min-height: 4.6em; }
 .scs-panel.scs-drop.scs-pause { background: var(--scs-sheen,) var(--scs-pause); backdrop-filter: var(--scs-pause-blur); }
 .scs-pnote { margin-left: auto; padding-left: 1em; flex: none; max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.3em; opacity: .65; } .scs-drop .scs-plabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.scs-drop .scs-panel-head { margin: 1.2em 1.6em; }
+.scs-drop .scs-panel-head { margin: 1.2em 1.6em; } .scs-drop .scs-panel-head.scs-mid { text-align: center; }
 @keyframes scs-row-in { from { opacity: 0; transform: translateY(-.8em) } }
 `;

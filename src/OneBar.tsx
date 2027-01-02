@@ -3,9 +3,10 @@ import { hubOf, leaveHub } from './hubData';
 import { quickClosed, quickPage } from './smartQuick';
 import { Focusable, Navigation, Router } from '@decky/ui';
 import { ReactNode, useEffect, useRef } from 'react';
-import { padRows, watchWifi, wifiKnown, wifiRows } from './barMenus';
+import { openBattery, padRows, watchWifi, wifiKnown, wifiRows } from './barMenus';
 import { TopBar as OldBar, Ring, Mirrored, Status, connections, openPower, openSettings, press, readStatus, topBarCss as oldCss } from './TopBar';
 import { openDrop } from './DropMenu';
+import { BatterySign, batteryName, batteryNow, useBattery } from './battery';
 import { Small } from './Picture';
 import { pauseAll, resumeAll, useProgress } from './downloads';
 import { Icon } from './Icon';
@@ -186,7 +187,7 @@ const openQuick = () => { try { const m = menuStore(); if (typeof m?.ToggleSideM
 // ---- the bar ----
 
 /** Entries that can be left out, besides the pages. */
-export const EXTRAS = ['Wi-Fi', 'Controller', 'My profile', 'Settings', 'Power'];
+export const extras = () => ['Wi-Fi', 'Controller', ...(batteryNow() ? ['Battery'] : []), 'My profile', 'Settings', 'Power'];
 
 function Entry({ label, here, kind, open, children }: { label: string; here?: boolean; kind?: string; open: (el: HTMLElement) => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -204,6 +205,7 @@ const LEFT = 11, RIGHT = 12, UP = 9, DOWN = 10;
 
 function OneBar({ here }: { here: string }) {
   const { tabsHidden, animations, barHide, barClear, corner } = useSettings();
+  const battery = useBattery();
   const ref = useRef<HTMLDivElement>(null);
   const status = usePoll<Status>(() => readStatus(ref.current?.ownerDocument), 1000);
   const online = usePoll(() => navigator.onLine !== false, 2000);
@@ -269,6 +271,7 @@ function OneBar({ here }: { here: string }) {
         <span className="scs-one-line" />
         {plain('Wi-Fi', online ? 'wifi' : 'nowifi', openWifi)}
         {shown('Controller') && pads.map((x, i) => <Entry key={`pad ${i}`} label="Controller" kind="own" open={(el) => { const rows = padRows(); if (rows.length) openDrop(el, rows, { centre: true, wide: 28 }); else click(x.at); }}><Mirrored item={{ ...x, opens: false }} press={() => {}} /></Entry>)}
+        {battery && shown('Battery') && <Entry label={batteryName(battery)} open={openBattery}><BatterySign b={battery} /></Entry>}
         {plain('Settings', 'settings', openSettings)}
         {face && shown('My profile') && <Entry label="My profile" kind="own" open={() => click(face.at)}><img className="scs-one-face" src={face.src} alt="" draggable={false} /></Entry>}
         {plain('Power', 'power', (el) => openPower(el, true))}

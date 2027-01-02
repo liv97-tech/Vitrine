@@ -1,18 +1,12 @@
-import { Router } from '@decky/ui';
-import type { Row } from './DropMenu';
+import { batteryNow, batteryState, percentOn, setPercent } from './battery';
+import { Row, openDrop } from './DropMenu';
+import { getSettings, setSettings } from './settings';
 import type { IconName } from './icons';
-import { settingsPage } from './TopBar';
+import { settingsAt } from './TopBar';
 
 /** What the Wi-Fi and the controller icon in the bar unfold. Both ask Steam's own stores, so nothing here talks to the system itself. */
 const w = window as any;
 const safely = <T,>(f: () => T, or: T): T => { try { return f() ?? or; } catch { return or; } };
-
-/** One page of Steam's Settings. */
-function settingsAt(page: string) {
-  const steam = (Router.WindowStore?.GamepadUIMainWindowInstance as any)?.Navigator;
-  if (typeof steam?.Settings === 'function') steam.Settings(page);
-  else settingsPage();
-}
 
 // ---- Wi-Fi ----
 
@@ -72,6 +66,20 @@ export function wifiRows(): Row[] {
     return [{ key: `ap${i}`, icon, label: name, note, stay: busy || (a.state !== CONNECTED && !locked), run: () => { if (a.state === CONNECTED) settingsAt('Internet'); else if (!busy) join(a); } }];
   });
 }
+
+// ---- the battery ----
+
+const onOff = (on: boolean) => (on ? 'On' : 'Off');
+export function batteryRows(): Row[] {
+  const { saver } = getSettings(), percent = percentOn();
+  return [
+    { key: 'saver', icon: 'leaf', label: 'Save battery', note: onOff(saver), stay: true, run: () => setSettings({ saver: !getSettings().saver }) },
+    { key: 'percent', icon: 'percent', label: 'Show percentage', note: onOff(percent), stay: true, run: () => setPercent(!percentOn()) },
+    { key: 'settings', icon: 'settings', label: 'Power settings', run: () => settingsAt('Power') },
+  ];
+}
+export const batteryTop = () => { const b = batteryNow(); return { title: b ? `${b.level}%` : 'Battery', note: b ? batteryState() : '' }; };
+export const openBattery = (el: HTMLElement) => openDrop(el, batteryRows(), { centre: true, wide: 28, live: batteryRows, top: batteryTop });
 
 // ---- controllers ----
 

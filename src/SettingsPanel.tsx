@@ -1,4 +1,4 @@
-import { ButtonItem, DropdownItem, Field, Navigation, PanelSection, PanelSectionRow, SliderField, ToggleField } from '@decky/ui';
+import { ButtonItem, DropdownItem, Field, Navigation, PanelSection, PanelSectionRow, SliderField, TextField, ToggleField } from '@decky/ui';
 import { ReactNode, createContext, useContext, useEffect, useRef, useState } from 'react';
 import { ColorRow } from './ColorRow';
 import { LightMode, MODES, useLights } from './lights';
@@ -9,12 +9,14 @@ import type { IconName } from './icons';
 import { showClock } from './ClockScreen';
 import { showWelcome } from './Welcome';
 import { COLUMNS } from './Library';
-import { EXTRAS } from './OneBar';
-import { allFacts } from './report';
+import { batteryNow, percentOn, setPercent } from './battery';
+import { extras } from './OneBar';
+import { finds } from './findSetting';
 import { Preview, Scene } from './Preview';
 import { Settings, setSettings, useSettings } from './settings';
 import { SOUNDS, SoundSet, playTune } from './sounds';
 import { TABS } from './tabs';
+import { VERSION, installUpdate, lookForUpdate, useUpdate } from './update';
 import { TILE_SIZES, TILE_STYLES, TileStyle } from './tiles';
 
 /** The plugin's settings, folded into groups by the part of Steam they are about. What has no effect right now isn't shown. */
@@ -22,9 +24,11 @@ import { TILE_SIZES, TILE_STYLES, TileStyle } from './tiles';
 type Key<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
 const Where = createContext<Scene>('home');
 const Guide = createContext(false); // in Help the same list explains, instead of changing anything
+const Sought = createContext({ query: '', group: '' }); // while something is looked for, every group is open and only what fits is there
 /** A row of this list. In Help it is only its name, and the small screen there shows what it does and says it in a sentence. */
 function Row({ of = '', label = '', hint = '', scene, children }: { of?: string; label?: string; hint?: string; scene?: Scene; children: ReactNode }) {
-  const around = useContext(Where);
+  const around = useContext(Where), { query, group } = useContext(Sought);
+  if (query) return of && finds(query, label, hint, group) ? <div className="scs-found"><PanelSectionRow>{children}</PanelSectionRow>{hint && <div style={{ fontSize: 12, lineHeight: 1.35, color: '#d2d6dc', margin: '0 0 8px' }}>{hint}</div>}</div> : null;
   if (!useContext(Guide)) return <PanelSectionRow>{children}</PanelSectionRow>;
   return of ? <div data-pv={of} data-scene={scene ?? around} data-label={label} data-hint={hint}><PanelSectionRow><Field label={label} focusable highlightOnFocus padding="compact" bottomSeparator="none" /></PanelSectionRow></div> : null;
 }
@@ -50,9 +54,10 @@ const unfolded = new Set<string>(); // stays as it was left while Quick Access c
 
 function Group({ icon, title, scene, children }: { icon: IconName; title: string; scene: Scene; children: ReactNode }) {
   const [open, setOpen] = useState(unfolded.has(title));
-  const last = useRef(0), guide = useContext(Guide);
+  const last = useRef(0), guide = useContext(Guide), sought = useContext(Sought);
   // A press can arrive both ways, as a button and as a click.
   const turn = () => { if (Date.now() - last.current < 150) return; last.current = Date.now(); if (open) unfolded.delete(title); else unfolded.add(title); setOpen(!open); };
+  if (sought.query) return <div className="scs-find-group"><div className="scs-set-head" style={HEAD}>{title}</div><Sought.Provider value={{ ...sought, group: title }}>{children}</Sought.Provider></div>;
   if (guide) return <><Heading>{title}</Heading><Where.Provider value={scene}>{children}</Where.Provider></>;
   return (
     <>
@@ -67,7 +72,8 @@ function Group({ icon, title, scene, children }: { icon: IconName; title: string
   );
 }
 
-const Heading = ({ children }: { children: ReactNode }) => <div className="scs-set-head" style={{ margin: '14px 0 4px', fontSize: 12, fontWeight: 600, color: '#e6e8eb', opacity: 0.9 }}>{children}</div>;
+const HEAD = { margin: '14px 0 4px', fontSize: 12, fontWeight: 600, color: '#e6e8eb', opacity: 0.9 };
+const Heading = ({ children }: { children: ReactNode }) => (useContext(Sought).query ? null : <div className="scs-set-head" style={HEAD}>{children}</div>);
 const plain = (values: (number | string)[], unit = '') => values.map((data) => ({ data, label: `${data}${unit}` }));
 
 /** Shown only when something had to be switched off. */
@@ -84,9 +90,14 @@ function SafeMode({ all }: { all?: boolean }) {
   );
 }
 
+function PercentRow() {
+  const [on, set] = useState(percentOn);
+  return <Row of="batteryPercent" label="Battery percentage" hint="The number beside the battery in the bar. Only on a handheld or laptop, and the same switch as in Steam's Settings > Power."><ToggleField label="Battery percentage" checked={on} onChange={(v: boolean) => { set(v); setPercent(v); }} /></Row>;
+}
+
 function Options() {
   const s = useSettings(), { there } = useLights(), guide = useContext(Guide);
-  const inBar = [...TABS.map((t) => t.label).filter((t) => t !== 'Home'), ...(s.oneBar ? EXTRAS : [])];
+  const inBar = [...TABS.map((t) => t.label).filter((t) => t !== 'Home'), ...(s.oneBar ? extras() : [])];
   return (
     <>
       <Group icon="palette" title="Look" scene="menu">
@@ -97,6 +108,7 @@ function Options() {
         <Row of="corner" label="Round corners" hint="Windows, menus, tiles, buttons and the bar. 0 is square, 24 is how it was drawn. Above that only windows get rounder."><SliderField label="Round corners" value={s.corner} min={0} max={40} step={1} valueSuffix=" px" showValue onChange={(corner: number) => setSettings({ corner })} /></Row>
         <Toggle of="liquid" label="Bright edges" hint="A rim of light around the glass. Off is plainer: no rim, and flat pages in Settings and search." />
         <Toggle of="animations" label="Animations" hint="Fades and slides between games, pages and menus." scene="hub" />
+        <Toggle of="saver" label="Save battery" hint="On a handheld or laptop the picture and the glow on Home stand still. Without a battery it changes nothing." scene="home" />
       </Group>
 
       <Group icon="home" title="Home" scene="home">
@@ -116,6 +128,7 @@ function Options() {
           <Heading>Artwork</Heading>
           <Toggle of="logos" label="Game logos" hint="Off writes the name instead." />
           {(s.animations || guide) && <Toggle of="heroZoom" label="Slow zoom" hint="The large picture moves gently. It rests while a game runs." />}
+          {(s.animations || guide) && <Toggle of="keepMoving" label="Keep zooming hero image" hint="The large picture and its glow also move when you don't touch anything. Off, they rest after 15 seconds, which uses much less power." scene="home" />}
           <Toggle of="minimal" label="Only logo and games" hint="Off adds Jump back in, and when you last played." />
         </>}
       </Group>
@@ -132,6 +145,7 @@ function Options() {
             <Toggle of="settingsButton" label="Settings button" hint="At the left of the bar." />
             <Toggle of="tabStrip" label="Pages on LB and RB" hint="Their icons stand in the middle." />
           </>}
+          {(batteryNow() || guide) && <PercentRow />}
         </>}
         <Toggle of="glassFooter" label="Glass button hints" hint="Off is Steam's own black line." />
         <Toggle of="hideTop" label="Hide Steam's top line" hint="The one with Steam's search. It only shows while you are in it." />
@@ -192,6 +206,7 @@ function Options() {
       <Group icon="library" title="Library and downloads" scene="library">
         <Toggle of="ownLibrary" label="Library" hint="Off shows Steam's own." />
         {s.ownLibrary && <Choose of="libraryColumns" label="Covers in a row" hint="More covers are smaller ones." options={plain(COLUMNS as unknown as number[])} />}
+        {s.ownLibrary && <Toggle of="coverTint" label="Colour from the cover" hint="The Library takes the main colour of the game you choose. Off, it has your own background." />}
         {s.ownLibrary && <Toggle of="letters" label="Letters at the side" hint="To jump ahead, when the games are sorted A to Z." />}
         <Toggle of="ownDownloads" label="Downloads" hint="Off shows Steam's own." scene="downloads" />
         <Toggle of="installWindow" label="Install window" hint="Cover, size and drive before a game is installed." scene="install" />
@@ -227,20 +242,39 @@ function Options() {
 }
 
 export function SettingsPanel({ resting }: { resting?: boolean }) {
+  const [query, setQuery] = useState('');
   if (resting) return <PanelSection><SafeMode all /></PanelSection>;
+  const find = <PanelSectionRow><TextField label="Find a setting" value={query} bShowClearAction onChange={(e: any) => setQuery(e.target.value)} /></PanelSectionRow>;
+  if (query.trim()) return (
+    <PanelSection>
+      {find}
+      <style>{`.scs-find-group:not(:has(.scs-found)), .scs-find:has(.scs-found) > .scs-none { display: none; }`}</style>
+      <div className="scs-find"><Sought.Provider value={{ query, group: '' }}><Options /><Updates /></Sought.Provider>
+        <div className="scs-none" style={{ fontSize: 13, lineHeight: 1.4, margin: '12px 0' }}>Nothing found. Some settings only appear while the part they belong to is switched on.</div></div>
+    </PanelSection>
+  );
   return (
     <PanelSection>
+      {find}
       <SafeMode />
+      <NewVersion />
       <Options />
       <Group icon="help" title="Help" scene="home">
         <Group icon="eye" title="What options do" scene="home"><Preview /><Guide.Provider value><Options /></Guide.Provider></Group>
-        <Group icon="tools" title="Something looks wrong" scene="home"><Facts /></Group>
+        <Updates />
       </Group>
     </PanelSection>
   );
 }
 
-const Facts = () => <>
-  <div style={{ fontSize: 12, opacity: 0.7, margin: '6px 0' }}>Open the menu that looks wrong once, then photograph this list.</div>
-  {allFacts().map((line) => <Row key={line}><Field focusable highlightOnFocus padding="compact" bottomSeparator="none"><div style={{ fontSize: 12, wordBreak: 'break-word', textAlign: 'left', width: '100%' }}>{line}</div></Field></Row>)}
-</>;
+function NewVersion() {
+  const { found } = useUpdate();
+  return found && <Row><ButtonItem layout="below" onClick={installUpdate}>Update to {found.version}</ButtonItem></Row>;
+}
+function Updates() {
+  const { found, said } = useUpdate(), { updates } = useSettings();
+  return <Group icon="download" title="Updates" scene="home">
+    <Row of="updates" label="Look for updates"><ToggleField label="Look for updates" description="Asks Vitrine's own GitHub page a few times a day. Each download is checked against the SHA-256 published there, and nothing is installed without you." checked={updates} onChange={(v: boolean) => setSettings({ updates: v })} /></Row>
+    <Row><ButtonItem layout="below" label={`Version ${VERSION}`} description={said} onClick={() => (found ? installUpdate() : lookForUpdate())}>{found ? `Update to ${found.version}` : 'Look now'}</ButtonItem></Row>
+  </Group>;
+}
